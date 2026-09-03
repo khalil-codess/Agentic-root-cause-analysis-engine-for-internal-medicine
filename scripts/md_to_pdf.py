@@ -41,6 +41,9 @@ def _inline(text: str) -> str:
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     text = re.sub(r"`([^`]+)`", r"<font face='Courier'>\1</font>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
+    # Bold is consumed first, so any asterisk pair left is emphasis. Without this
+    # the docs rendered "*et*" with its asterisks showing.
+    text = re.sub(r"\*([^*]+)\*", r"<i>\1</i>", text)
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", text)  # links -> text (url)
     return text
 
@@ -51,6 +54,22 @@ def _split_row(line: str) -> list[str]:
 
 def _is_sep_row(line: str) -> bool:
     return bool(re.match(r"^\s*\|?\s*:?-{2,}", line)) and set(line) <= set("|-: \t")
+
+
+def _starts_new_block(line: str, nxt: str | None) -> bool:
+    """Whether `line` begins a new block rather than continuing a paragraph.
+
+    Markdown folds consecutive non-blank lines into one paragraph. Rendering each
+    source line as its own Paragraph instead splits every inline span that wraps
+    across a line break -- `**porte d'abstention**` came out with its asterisks
+    showing. Measured across docs/: 98 such spans in the project's own documents.
+    """
+    stripped = line.strip()
+    if not stripped or stripped in ("---", "***", "___"):
+        return True
+    if re.match(r"^#{1,4}\s+", stripped) or re.match(r"^[-*]\s+", stripped):
+        return True
+    return stripped.startswith("|") and nxt is not None and _is_sep_row(nxt)
 
 
 def convert(md_path: Path, pdf_path: Path) -> None:
@@ -140,17 +159,26 @@ def convert(md_path: Path, pdf_path: Path) -> None:
             story.append(Spacer(1, 6))
             continue
 
+        def gather(first: str, start: int) -> tuple[str, int]:
+            """Fold a block's continuation lines into it (see `_starts_new_block`)."""
+            parts = [first]
+            j = start
+            while j < n and not _starts_new_block(lines[j], lines[j + 1] if j + 1 < n else None):
+                parts.append(lines[j].strip())
+                j += 1
+            return " ".join(parts), j
+
         # bullet
         mb = re.match(r"^[-*]\s+(.*)$", stripped)
         if mb:
-            bullets.append(mb.group(1))
-            i += 1
+            text, i = gather(mb.group(1), i + 1)
+            bullets.append(text)
             continue
 
         # paragraph
         flush_bullets()
-        story.append(Paragraph(_inline(stripped), body))
-        i += 1
+        text, i = gather(stripped, i + 1)
+        story.append(Paragraph(_inline(text), body))
 
     flush_bullets()
 
