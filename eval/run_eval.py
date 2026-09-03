@@ -1,4 +1,4 @@
-"""Evaluation harness — RCA engine versus baselines, on a reproducible split.
+"""Evaluation harness -- RCA engine versus baselines, on a reproducible split.
 
     python eval/run_eval.py --cases data/ddxplus/cases --limit 100
     python eval/run_eval.py --cases data/eval_cases --runners rca,single_prompt
@@ -8,7 +8,7 @@ Why a split, and why fitting happens inside it
 Conformal thresholds and the abstention margin are *fitted parameters*. Fitting
 them on the same cases the headline numbers come from inflates every one of those
 numbers. So the harness splits first, fits on the calibration half only, and
-reports on the test half — and it records which cases went where, so a reviewer
+reports on the test half -- and it records which cases went where, so a reviewer
 can check that the split was not chosen after seeing the results.
 
 Runners
@@ -16,7 +16,7 @@ Runners
 A runner is any `PatientCase -> RankedDifferential`. The engine is one; the
 baselines the brief requires (single-prompt LLM, retrieval-only RAG) are others.
 Keeping the harness runner-agnostic means it can be exercised end to end with a
-stub before any API key exists — which is how it was validated.
+stub before any API key exists -- which is how it was validated.
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def split_cases(
     *,
     duplicate_threshold: float | None = 0.85,
 ) -> Split:
-    """Shuffle with a fixed seed, then cut — by *duplicate group*, not by case.
+    """Shuffle with a fixed seed, then cut -- by *duplicate group*, not by case.
 
     Near-duplicate cases must not straddle the split. Measured on the 300 DDXPlus
     cases, 110 of them sit in near-duplicate clusters at Jaccard 0.85 (some pairs
@@ -135,7 +135,7 @@ def split_cases(
     calibration: list[PatientCase] = []
     test: list[PatientCase] = []
     for group in units:
-        # Whole groups only — splitting one would reintroduce the leak.
+        # Whole groups only -- splitting one would reintroduce the leak.
         (calibration if len(calibration) < target else test).extend(group)
     return Split(calibration=calibration, test=test)
 
@@ -157,7 +157,7 @@ def run(
         try:
             records.append(EvalRecord.build(runner(case), case))
             status = "ok"
-        except Exception as exc:  # noqa: BLE001 — reported in the run report
+        except Exception as exc:  # noqa: BLE001 -- reported in the run report
             failures.append(f"{case.case_id}: {type(exc).__name__}: {exc}")
             status = type(exc).__name__
         print(
@@ -285,27 +285,27 @@ def evaluate(
 
 
 def format_comparison(result: dict) -> str:
-    """Side-by-side text report — the RCA engine against its baselines."""
+    """Side-by-side text report -- the RCA engine against its baselines."""
     model = result.get("model", {})
     lines = [
-        f"Evaluation — {result['n_cases']} cases "
+        f"Evaluation -- {result['n_cases']} cases "
         f"(calibration {len(result['split']['calibration'])} / test {len(result['split']['test'])}), "
         f"seed {result['seed']}, alpha {result['alpha']}",
         f"Model: {model.get('provider', '?')}:{model.get('model', '?')}",
     ]
     if model and not model.get("is_mandated"):
         lines.append(
-            "*** DEVELOPMENT RUN — not the mandated model (Claude Opus 4.x). "
+            "*** DEVELOPMENT RUN -- not the mandated model (Claude Opus 4.x). "
             "These numbers must not be reported as headline results. ***"
         )
 
     # A small test split produces metrics that look precise and are not. Top-1
     # accuracy on 4 cases moves in steps of 0.25, and ECE over that many points is
-    # noise — say so next to the numbers rather than leaving the reader to notice.
+    # noise -- say so next to the numbers rather than leaving the reader to notice.
     n_test = len(result["split"]["test"])
     if n_test < MIN_INTERPRETABLE_TEST_CASES:
         lines.append(
-            f"*** UNDERPOWERED — {n_test} test cases. Differences between runners are "
+            f"*** UNDERPOWERED -- {n_test} test cases. Differences between runners are "
             f"not interpretable below ~{MIN_INTERPRETABLE_TEST_CASES}; "
             f"top-1 alone moves in steps of {1 / n_test:.2f}. ***"
         )
@@ -324,7 +324,7 @@ def format_comparison(result: dict) -> str:
         if gate["degenerate_presentations"]:
             lines.append(
                 f"  WARNING: calibration set too small for alpha={gate['alpha']} on "
-                f"{gate['degenerate_presentations']} — prediction sets contain every cause"
+                f"{gate['degenerate_presentations']} -- prediction sets contain every cause"
             )
     return "\n".join(lines)
 

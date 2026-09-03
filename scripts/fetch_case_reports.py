@@ -9,7 +9,7 @@ critique it blind. Articles that fail either step are reported, never silently
 dropped.
 
 The diagnosis in a published case report is the one the treating clinicians
-reached, and it has been peer-reviewed — clinician-established truth, from real
+reached, and it has been peer-reviewed -- clinician-established truth, from real
 patients with real laboratory values.
 
 ⚠️ Case reports are published *because they are unusual*. Any metric computed on
@@ -77,8 +77,8 @@ def main() -> int:
             cases, rejected = collect(
                 presentation, cause, wanted=args.per_cause, pool=args.pool, delay=args.delay
             )
-        except Exception as exc:  # noqa: BLE001 — one cause failing must not end the run
-            print(f"FAILED — {type(exc).__name__}: {exc}")
+        except Exception as exc:  # noqa: BLE001 -- one cause failing must not end the run
+            print(f"FAILED -- {type(exc).__name__}: {exc}")
             continue
 
         kept.extend(cases)

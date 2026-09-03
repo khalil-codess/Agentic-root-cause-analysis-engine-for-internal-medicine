@@ -1,4 +1,4 @@
-"""Run the RCA engine on a case file — the end-to-end smoke test against the real
+"""Run the RCA engine on a case file -- the end-to-end smoke test against the real
 Anthropic API and a live Qdrant.
 
     python scripts/run_rca.py data/eval_cases/demo_hyponatremia.json --trace

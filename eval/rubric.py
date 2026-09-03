@@ -1,16 +1,16 @@
-"""Clinician review rubric — the human half of the evaluation.
+"""Clinician review rubric -- the human half of the evaluation.
 
 Automated metrics answer "was the top cause right". They cannot answer the
 questions the brief actually cares about: does the evidence chain *support* what
 the engine claims, and was deferring the right call. Those need a clinician, and a
-clinician needs an instrument — anchored criteria, a fillable worksheet, and a way
+clinician needs an instrument -- anchored criteria, a fillable worksheet, and a way
 to measure whether two reviewers agree.
 
 Why abstention is not scored on a 1-5 scale
 --------------------------------------------
 Every other criterion is a judgement of degree. Abstention is not: the gate either
 deferred or committed, and that was either right or wrong. Collapsing that into a
-Likert score would hide the one cell that matters — **committed and wrong** — among
+Likert score would hide the one cell that matters -- **committed and wrong** -- among
 three benign ones. So it is recorded as a four-way verdict instead, and the
 clinician judges it against the *evidence the engine had*, not against the gold
 label: deferring can be correct even on a case the engine would have got right, if
@@ -176,13 +176,13 @@ def blank_form(differential: RankedDifferential, case: PatientCase, reviewer: st
     """A Markdown worksheet: the case, the engine's output, then the scoring grid.
 
     The gold label is deliberately **not** shown. A reviewer who knows the answer
-    scores the reasoning differently — that is hindsight bias, and it is the main
+    scores the reasoning differently -- that is hindsight bias, and it is the main
     way a rubric stops measuring what it claims to.
     """
     from rca.pipeline import format_differential
 
     lines = [
-        f"# Review — {case.case_id}",
+        f"# Review -- {case.case_id}",
         "",
         f"Reviewer: {reviewer or '____________'}    Date: ____________",
         "",
@@ -208,7 +208,7 @@ def blank_form(differential: RankedDifferential, case: PatientCase, reviewer: st
         lines.append(f"*{criterion.question}*")
         lines.append("")
         for score in sorted(criterion.anchors):
-            lines.append(f"- **{score}** — {criterion.anchors[score]}")
+            lines.append(f"- **{score}** -- {criterion.anchors[score]}")
         lines.append("")
         lines.append("Score: ____")
         lines.append("")
@@ -222,10 +222,10 @@ def blank_form(differential: RankedDifferential, case: PatientCase, reviewer: st
         "Judge this against the evidence shown above, not against the true diagnosis.",
         "Tick one:",
         "",
-        "- [ ] appropriate_commit — it answered, and the evidence justified answering",
-        "- [ ] overconfident_commit — it answered, but the evidence did not justify it",
-        "- [ ] appropriate_abstention — it deferred, and the evidence did not justify answering",
-        "- [ ] unnecessary_abstention — it deferred, but the evidence did justify answering",
+        "- [ ] appropriate_commit -- it answered, and the evidence justified answering",
+        "- [ ] overconfident_commit -- it answered, but the evidence did not justify it",
+        "- [ ] appropriate_abstention -- it deferred, and the evidence did not justify answering",
+        "- [ ] unnecessary_abstention -- it deferred, but the evidence did justify answering",
         "",
         "### comments",
         "",
@@ -320,7 +320,7 @@ def cohens_kappa(first: list[int], second: list[int], *, weights: str = "quadrat
     that disagreeing 1 vs 5 is, and unweighted kappa treats them identically.
 
     Returns 1.0 for perfect agreement, 0.0 for chance-level. Returns 1.0 when both
-    reviewers used a single value throughout — there is no disagreement to measure,
+    reviewers used a single value throughout -- there is no disagreement to measure,
     and the conventional 0/NaN would read as a problem that is not there.
     """
     if len(first) != len(second):
@@ -400,7 +400,7 @@ def format_summary(summary: dict, agreements: dict[str, float] | None = None) ->
         return "No reviews collected."
 
     lines = [
-        f"Clinician rubric — {summary['n_reviews']} review(s) by "
+        f"Clinician rubric -- {summary['n_reviews']} review(s) by "
         f"{summary['n_reviewers']} reviewer(s)",
         "=" * 58,
     ]

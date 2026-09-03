@@ -1,4 +1,4 @@
-"""Preview the UMLS mapping for every ontology cause — read-only by default.
+"""Preview the UMLS mapping for every ontology cause -- read-only by default.
 
 Choosing which CUI stands for a cause is a clinical judgement, so the mapping is
 printed with the concept name UTS returned and reviewed *before* anything is
@@ -92,7 +92,7 @@ def _run(graph, args) -> int:
         print("Adjust QUERY_TERMS in src/rca/ontology/umls.py, then rerun.")
 
     if not args.write:
-        print("\nPreview only — nothing written. Have the clinician check the concept")
+        print("\nPreview only -- nothing written. Have the clinician check the concept")
         print("names above, then rerun with --write.")
         return 0
 
@@ -126,7 +126,7 @@ def write_config(mapping: dict[str, list]) -> int:
     The pickled ontology is regenerated from this file by `build_ontology.py`, so
     CUIs left only in the pickle would be silently wiped by the next build. They
     belong in the curated config, where the concept names also stay reviewable in
-    a diff — a clinician-approved mapping should not be buried in a binary.
+    a diff -- a clinician-approved mapping should not be buried in a binary.
 
     Edited as text rather than round-tripped through PyYAML, which would discard
     the file's comments and deliberate flow style.

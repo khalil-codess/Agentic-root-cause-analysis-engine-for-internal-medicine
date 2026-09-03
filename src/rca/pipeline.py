@@ -22,7 +22,7 @@ def seed_everything(seed: int | None = None) -> int:
     """Seed the RNGs we control, for reproducible runs.
 
     Note: the model itself is not deterministic, so this makes *our* sampling
-    (case selection, any shuffling) reproducible — not the LLM's output. Runs are
+    (case selection, any shuffling) reproducible -- not the LLM's output. Runs are
     logged with the seed so an experiment can be re-identified.
     """
     seed = settings.seed if seed is None else seed
@@ -52,14 +52,14 @@ def run_rca_batch(cases: list[PatientCase]) -> list[RankedDifferential]:
     """Run the engine over several cases (used by the evaluation harness).
 
     A failure on one case must not abort the batch, so errors are surfaced as an
-    abstention carrying the reason — that is also the clinically correct default:
+    abstention carrying the reason -- that is also the clinically correct default:
     when the engine cannot reason, it defers.
     """
     results: list[RankedDifferential] = []
     for case in cases:
         try:
             results.append(run_rca(case))
-        except Exception as exc:  # noqa: BLE001 — recorded, not swallowed
+        except Exception as exc:  # noqa: BLE001 -- recorded, not swallowed
             results.append(
                 RankedDifferential(
                     case_id=case.case_id,
@@ -95,11 +95,11 @@ def load_cases(directory: str | Path | None = None) -> list[PatientCase]:
 def format_differential(d: RankedDifferential, *, show_trace: bool = False) -> str:
     """Render a differential as the transparent, citable report a clinician reads."""
     lines = [
-        f"Case {d.case_id} — {d.presentation}",
+        f"Case {d.case_id} -- {d.presentation}",
         "=" * 72,
     ]
     if d.abstained:
-        lines.append(f"DECISION: ABSTAIN / ESCALATE — {d.escalation_reason}")
+        lines.append(f"DECISION: ABSTAIN / ESCALATE -- {d.escalation_reason}")
     else:
         lines.append("DECISION: commit")
     lines.append("")
@@ -116,10 +116,10 @@ def format_differential(d: RankedDifferential, *, show_trace: bool = False) -> s
             lines.append(f"   {h.rationale}")
         for e in h.supporting:
             lines.append(f"   + [{e.weight:.2f}] {e.text}")
-            lines.append(f"          ↳ {e.citation}")
+            lines.append(f"          -> {e.citation}")
         for e in h.contradicting:
             lines.append(f"   - [{e.weight:.2f}] {e.text}")
-            lines.append(f"          ↳ {e.citation}")
+            lines.append(f"          -> {e.citation}")
         lines.append("")
 
     if show_trace:

@@ -50,7 +50,7 @@ class Passage(BaseModel):
         parts = [self.source]
         if self.section:
             parts.append(self.section)
-        base = " — ".join(parts)
+        base = " -- ".join(parts)
         return f"{base} [{self.url}]" if self.url else base
 
 

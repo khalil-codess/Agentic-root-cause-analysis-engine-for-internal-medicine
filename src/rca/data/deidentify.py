@@ -9,7 +9,7 @@ Why the regex engine is not the default
 ---------------------------------------
 Presidio (NER-backed) is the real engine. A regex fallback exists because the
 install is heavy, but it is **opt-in, never automatic**: regex reliably catches
-*structured* identifiers — dates, phone numbers, emails, record numbers — and
+*structured* identifiers -- dates, phone numbers, emails, record numbers -- and
 cannot catch **names**, which are the most common PHI of all. Falling back
 silently would hand back text that looks scrubbed and is not, which is worse than
 refusing to scrub it. So `deidentify_text` raises unless the caller either has
@@ -19,7 +19,7 @@ Near-duplicate detection
 ------------------------
 Character k-gram shingling with Jaccard similarity. Chosen over embedding
 similarity because it is deterministic, needs no model, and catches exactly the
-failure mode that matters here — a vignette reusing its seed's wording — rather
+failure mode that matters here -- a vignette reusing its seed's wording -- rather
 than mere topical closeness, which is expected and fine between two cases of the
 same disease.
 """
@@ -83,7 +83,7 @@ def _presidio():
         from presidio_analyzer import AnalyzerEngine
 
         return AnalyzerEngine()
-    except Exception:  # noqa: BLE001 — absence is a supported state, not an error
+    except Exception:  # noqa: BLE001 -- absence is a supported state, not an error
         return None
 
 
@@ -102,7 +102,7 @@ def engine_name(allow_regex: bool = False) -> str:
 # Scanning                                                                     #
 # --------------------------------------------------------------------------- #
 def scan_regex(text: str) -> list[PHIFinding]:
-    """Structured identifiers only. Cannot find names — see the module docstring."""
+    """Structured identifiers only. Cannot find names -- see the module docstring."""
     findings: list[PHIFinding] = []
     for entity, pattern in REGEX_PATTERNS.items():
         for match in pattern.finditer(text):
@@ -142,7 +142,7 @@ def scan(text: str, *, allow_regex: bool = False, language: str = "en") -> list[
     """Find PHI spans. Raises unless a usable engine is available.
 
     `allow_regex=True` is an explicit statement that structured identifiers are
-    enough for this text — true for machine-generated vignettes with no free-text
+    enough for this text -- true for machine-generated vignettes with no free-text
     names, false for anything derived from a real record.
     """
     if presidio_available():
@@ -198,7 +198,7 @@ def deidentify_case(
 
     Labs, demographics and the gold label are left alone: they are structured,
     already non-identifying, and redacting them would destroy the case. `hpi`,
-    `pmh`, `medications` and `comorbidities` are where prose — and therefore PHI —
+    `pmh`, `medications` and `comorbidities` are where prose -- and therefore PHI --
     lives.
     """
     findings: list[PHIFinding] = []

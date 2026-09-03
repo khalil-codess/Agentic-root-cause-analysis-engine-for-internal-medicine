@@ -155,7 +155,7 @@ def main() -> None:
             body = _headers_to_markdown(extract)
             front = (
                 "---\n"
-                f"source: Wikipedia — {resolved} (CC BY-SA 4.0)\n"
+                f"source: Wikipedia -- {resolved} (CC BY-SA 4.0)\n"
                 f"url: {full_url}\n"
                 "---\n"
             )

@@ -6,7 +6,7 @@
 Two calls per vignette: one to write it, one to critique it. Vignettes the critic
 rejects are reported and discarded.
 
-These cases are for coverage, calibration volume and stress — never for headline
+These cases are for coverage, calibration volume and stress -- never for headline
 metrics. Each is stamped `provenance="synthetic:..."` so a report can tell them
 apart from clinician-curated cases.
 """
@@ -58,7 +58,7 @@ def main() -> int:
         most = least * (args.retries + 1)
         print(
             f"\n{least}-{most} model call(s), depending on how many the critic rejects "
-            "— mind the free-tier daily quota."
+            "-- mind the free-tier daily quota."
         )
         return 0
 
@@ -75,14 +75,14 @@ def main() -> int:
         last_reason = "not attempted"
 
         # Retry on rejection: a discarded vignette otherwise leaves its cause with
-        # no case at all, which is a worse outcome than spending another call —
+        # no case at all, which is a worse outcome than spending another call --
         # hard negatives in particular are rejected often enough that one attempt
         # regularly leaves gaps in the stress set.
         for attempt in range(args.retries + 1):
             time.sleep(args.delay)
             try:
                 case = generate(spec)
-            except Exception as exc:  # noqa: BLE001 — reported, run continues
+            except Exception as exc:  # noqa: BLE001 -- reported, run continues
                 last_reason = f"{type(exc).__name__}: {exc}"
                 continue
 
@@ -108,7 +108,7 @@ def main() -> int:
                 print(f"\n    rejected ({last_reason[:70]}), retrying ...", end=" ", flush=True)
         else:
             rejected.append((spec.case_id, last_reason))
-            print(f"REJECTED after {args.retries + 1} attempt(s) — {last_reason}")
+            print(f"REJECTED after {args.retries + 1} attempt(s) -- {last_reason}")
 
     for case in kept:
         path = args.out / f"{case.case_id}.json"

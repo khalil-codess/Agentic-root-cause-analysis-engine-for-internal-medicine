@@ -1,4 +1,4 @@
-"""DDXPlus adapter — real structured patient cases for the dyspnea presentation.
+"""DDXPlus adapter -- real structured patient cases for the dyspnea presentation.
 
 Scope, and why it is narrow
 ---------------------------
@@ -24,7 +24,7 @@ curation instead. Emitting silently-degraded cases for the other two
 presentations would poison the calibration set.
 
 Consequence for the engine: these cases carry `labs=[]`. That is not a defect to
-paper over — it is a genuine robustness setting (symptom-only reasoning), and the
+paper over -- it is a genuine robustness setting (symptom-only reasoning), and the
 abstain gate should be expected to defer more often on them.
 """
 
@@ -51,7 +51,7 @@ PATHOLOGY_TO_CAUSE: dict[str, str] = {
 }
 
 PRESENTATION = "dyspnea"
-# "Metabolic (acidosis, etc.)" is intentionally unmapped — DDXPlus has no
+# "Metabolic (acidosis, etc.)" is intentionally unmapped -- DDXPlus has no
 # counterpart, so no case may claim it.
 UNCOVERED_CAUSES = {"Metabolic (acidosis, etc.)"}
 
@@ -116,7 +116,7 @@ def decode_evidence(token: str, evidences: dict) -> tuple[str, str | None, bool]
 def decode_evidences(tokens: list[str], evidences: dict) -> tuple[list[str], list[str]]:
     """Split decoded evidences into (present illness, antecedents).
 
-    Multi-valued questions are collapsed into one line — DDXPlus emits one token
+    Multi-valued questions are collapsed into one line -- DDXPlus emits one token
     per selected value, so a naive decode repeats the question stem for every
     answer ("Do you feel pain somewhere: ankle(R)." five times over). Grouping
     keeps the clinical content identical while cutting the prompt size, which
@@ -160,7 +160,7 @@ def map_differential(raw: str) -> list[str]:
     """Map DDXPlus's ranked differential onto ontology cause labels.
 
     The reference differential is `[[pathology, probability], ...]`, best first.
-    Pathologies outside the dyspnea ontology are dropped — they are real
+    Pathologies outside the dyspnea ontology are dropped -- they are real
     alternatives, but the engine can only be scored on causes it is allowed to
     propose. Duplicates collapse (two DDXPlus pathologies map to COPD/asthma).
     """
@@ -193,7 +193,7 @@ def row_to_case(row: dict, evidences: dict, index: int, split: str) -> PatientCa
         demographics={"age": int(row["AGE"]), "sex": sex},
         hpi=hpi,
         pmh=antecedents,
-        labs=[],  # DDXPlus carries no laboratory values — see module docstring.
+        labs=[],  # DDXPlus carries no laboratory values -- see module docstring.
         gold_root_cause=cause,
         gold_differential=map_differential(row.get("DIFFERENTIAL_DIAGNOSIS", "")),
         provenance=f"ddxplus:{split}",

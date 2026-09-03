@@ -37,7 +37,7 @@ def main() -> int:
         "--allow-regex",
         action="store_true",
         help="accept structured-identifier matching when Presidio is unavailable "
-        "(cannot detect names — only safe for machine-generated text)",
+        "(cannot detect names -- only safe for machine-generated text)",
     )
     parser.add_argument("--duplicate-threshold", type=float, default=0.8)
     parser.add_argument("--language", default="en")
@@ -107,7 +107,7 @@ def main() -> int:
         )
     print(f"\nWrote {len(scrubbed_cases)} scrubbed case(s) to {args.out}")
     if not presidio_available():
-        print("Reminder: these were scrubbed with the regex engine — names were NOT checked.")
+        print("Reminder: these were scrubbed with the regex engine -- names were NOT checked.")
     return 0
 
 

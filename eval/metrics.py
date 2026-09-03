@@ -2,10 +2,10 @@
 
 Four families, because a diagnostic engine can fail in four different ways:
 
-  **Accuracy**    — is the right cause on the list at all? (top-k, DDx recall)
-  **Calibration** — when it says 0.8, is it right 80% of the time? (ECE, Brier)
-  **Selectivity** — does answering less make it wronger less? (risk-coverage, AURC)
-  **Abstention**  — does it defer on the cases it would have got *wrong*?
+  **Accuracy**    -- is the right cause on the list at all? (top-k, DDx recall)
+  **Calibration** -- when it says 0.8, is it right 80% of the time? (ECE, Brier)
+  **Selectivity** -- does answering less make it wronger less? (risk-coverage, AURC)
+  **Abstention**  -- does it defer on the cases it would have got *wrong*?
 
 The last one is the safety metric and the easiest to fake: an engine that defers
 on everything has zero risk and zero value. `abstention_quality` compares the two
@@ -66,7 +66,7 @@ class EvalRecord:
 
         These coincide only while the ranking is sorted by confidence. Taking the
         maximum instead would pair the correctness of one cause with the
-        confidence of another whenever it is not — silently reporting a calibration
+        confidence of another whenever it is not -- silently reporting a calibration
         error for a prediction that was never made.
         """
         return self.confidences.get(self.top, 0.0) if self.top else 0.0
@@ -87,11 +87,11 @@ def ddx_recall(records: list[EvalRecord], k: int | None = None) -> float:
 
     Top-1 accuracy rewards naming one cause; this rewards *reconstructing the
     differential*, which is what a clinician actually reasons over. Cases without
-    a reference differential are skipped rather than scored as 0 — absence of a
+    a reference differential are skipped rather than scored as 0 -- absence of a
     reference is not a failure of the engine.
 
     Pass a `k`. With `k=None` the metric scores the engine's whole output, and an
-    engine that proposes every candidate cause scores a trivial 1.0 — measured on
+    engine that proposes every candidate cause scores a trivial 1.0 -- measured on
     the 300 DDXPlus cases, both a competent and a deliberately weak runner scored
     1.000 unbounded while `k=3` separated them (0.613 vs 0.505). Unbounded recall
     is reported only as a sanity check that the gold causes were reachable at all.
@@ -135,7 +135,7 @@ def expected_calibration_error(records: list[EvalRecord], bins: int = 10) -> flo
 
 
 def brier_score(records: list[EvalRecord], labels: list[str] | None = None) -> float:
-    """Multiclass Brier score — mean squared error over the full label vector.
+    """Multiclass Brier score -- mean squared error over the full label vector.
 
     Unlike ECE this punishes confidently backing the *wrong* cause, not just
     miscalibration, so the two are reported together. Lower is better; 0 is a
@@ -181,7 +181,7 @@ def risk_coverage_curve(records: list[EvalRecord], steps: int = 21) -> list[tupl
 
 
 def area_under_risk_coverage(records: list[EvalRecord], steps: int = 21) -> float:
-    """AURC — the risk-coverage curve as one number. Lower is better.
+    """AURC -- the risk-coverage curve as one number. Lower is better.
 
     Trapezoidal over coverage, so it summarises the whole selective-prediction
     trade-off instead of one arbitrary operating point.

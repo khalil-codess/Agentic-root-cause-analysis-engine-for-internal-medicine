@@ -3,7 +3,7 @@
 The brief mandates Claude Opus 4.x, and every headline number must come from it.
 The other backends exist for one reason: no API credit was available, and five
 modules (the two baselines, verbalized confidence, the synthetic vignette factory,
-the AgentClinic adapter) cannot be written — let alone debugged — without *some*
+the AgentClinic adapter) cannot be written -- let alone debugged -- without *some*
 model. Building them against a free provider costs nothing and leaves the Opus
 spend for the runs that actually go in the report.
 
@@ -16,12 +16,12 @@ Structured output is where they genuinely differ
 The whole agent depends on `complete_json` returning schema-valid JSON, and each
 provider spells that differently:
 
-- **Anthropic** — `output_config.format` with a JSON Schema. Prefill is not an
+- **Anthropic** -- `output_config.format` with a JSON Schema. Prefill is not an
   option here: it returns HTTP 400 on Opus 4.x.
-- **Google** — `response_schema`, which accepts a *subset* of JSON Schema. Keys
+- **Google** -- `response_schema`, which accepts a *subset* of JSON Schema. Keys
   like `additionalProperties` are rejected outright, so schemas are translated
   rather than passed through (see `to_openapi_schema`).
-- **Ollama** — `format` accepts a JSON Schema, but a small local model will still
+- **Ollama** -- `format` accepts a JSON Schema, but a small local model will still
   emit invalid JSON sometimes; the caller sees a `ValueError` rather than a
   half-parsed dict.
 
@@ -45,7 +45,7 @@ T = TypeVar("T")
 
 # HTTP statuses worth retrying: rate limits and transient capacity shortfalls.
 # Free tiers return these routinely, and the pipeline makes roughly five calls per
-# case — so without a retry policy a normal evaluation run would record dozens of
+# case -- so without a retry policy a normal evaluation run would record dozens of
 # "failures" that were only the provider asking us to wait.
 RETRYABLE_STATUSES = (429, 500, 502, 503, 504)
 MAX_ATTEMPTS = 5
@@ -54,13 +54,13 @@ MAX_ATTEMPTS = 5
 def _is_transport_error(exc: Exception) -> bool:
     """Whether this is a connection-level failure rather than a server reply.
 
-    DNS lookups fail, sockets time out, links drop — none of which carry an HTTP
+    DNS lookups fail, sockets time out, links drop -- none of which carry an HTTP
     status, so status-based matching alone silently declines to retry them. A run
     of several hundred calls on a home connection will meet these, and treating
     them as permanent turned a momentary DNS outage into 39 recorded "failures"
     across an evaluation.
     """
-    # `base.__name__`, not `type(base).__name__` — the latter is the metaclass
+    # `base.__name__`, not `type(base).__name__` -- the latter is the metaclass
     # ("type") for every entry and matches nothing.
     names = {base.__name__ for base in type(exc).__mro__}
     if names & {"ConnectError", "ConnectTimeout", "ReadTimeout", "WriteTimeout",
@@ -115,7 +115,7 @@ def with_retries(call: Callable[[], T], *, what: str, attempts: int = MAX_ATTEMP
     for attempt in range(attempts):
         try:
             return call()
-        except Exception as exc:  # noqa: BLE001 — re-raised below unless retryable
+        except Exception as exc:  # noqa: BLE001 -- re-raised below unless retryable
             status = _status_of(exc)
             transport = status is None and _is_transport_error(exc)
             if not (transport or status in RETRYABLE_STATUSES) or attempt == attempts - 1:
@@ -165,7 +165,7 @@ def to_openapi_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class ModelSignature:
-    """Which model actually answered — recorded in every evaluation report.
+    """Which model actually answered -- recorded in every evaluation report.
 
     Without this, a development run on a free provider and a mandated run on Opus
     produce identical-looking numbers, and nothing in the artefacts distinguishes
@@ -194,7 +194,7 @@ class LLMProvider(Protocol):
 
 
 # --------------------------------------------------------------------------- #
-# Anthropic — the mandated backend                                             #
+# Anthropic -- the mandated backend                                             #
 # --------------------------------------------------------------------------- #
 class AnthropicProvider:
     """Claude Opus 4.x: adaptive thinking, effort control, prompt caching."""
@@ -279,7 +279,7 @@ class AnthropicProvider:
 
 
 # --------------------------------------------------------------------------- #
-# Google — free tier, development only                                         #
+# Google -- free tier, development only                                         #
 # --------------------------------------------------------------------------- #
 class GoogleProvider:
     """Gemini via google-genai. No prompt caching and no effort control, so the
@@ -293,7 +293,7 @@ class GoogleProvider:
     def _client(self):
         # Must be held, not rebuilt per call: `genai.Client(...).models.generate_content(...)`
         # leaves the Client itself unreferenced once the attribute lookup is done,
-        # and garbage collection closes its transport mid-request —
+        # and garbage collection closes its transport mid-request --
         # "Cannot send a request, as the client has been closed".
         if self._cached is None:
             from google import genai
@@ -356,7 +356,7 @@ class GoogleProvider:
 
 
 # --------------------------------------------------------------------------- #
-# Ollama — local, no key, no network                                           #
+# Ollama -- local, no key, no network                                           #
 # --------------------------------------------------------------------------- #
 class OllamaProvider:
     """A local model through Ollama's HTTP API.
@@ -425,7 +425,7 @@ def get_provider() -> LLMProvider:
 
 
 def signature() -> ModelSignature:
-    """Which model is configured — safe to call without contacting anything."""
+    """Which model is configured -- safe to call without contacting anything."""
     name = settings.llm_provider
     models = {
         "anthropic": settings.model,

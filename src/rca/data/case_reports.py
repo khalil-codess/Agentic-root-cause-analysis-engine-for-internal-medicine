@@ -11,10 +11,10 @@ cannot validate reasoning *with* it.
 Published case reports close that gap on the one axis that matters most: the
 diagnosis is the one reached by the clinicians who actually treated the patient,
 and it has been through peer review. It is not *this* project's clinician, but it
-is clinician-established truth — and unlike every other corpus available here, the
+is clinician-established truth -- and unlike every other corpus available here, the
 cases carry **real laboratory values across all three presentations**.
 
-PUBLICATION BIAS — must be reported alongside any metric
+PUBLICATION BIAS -- must be reported alongside any metric
 =========================================================
 A case report is published *because it is unusual*. This corpus therefore
 over-represents atypical presentations and under-represents the routine ones a
@@ -24,8 +24,8 @@ caveat rather than quietly generalised.
 
 Two independent signals for the label
 -------------------------------------
-The gold cause comes from the **search query** — an article retrieved by a SIADH
-query is a SIADH case — and is then confirmed by a **blind critique** that reads the
+The gold cause comes from the **search query** -- an article retrieved by a SIADH
+query is a SIADH case -- and is then confirmed by a **blind critique** that reads the
 extracted case without being told the label. Extraction is instructed never to
 name the diagnosis, so the critique is a genuine reading rather than a lookup.
 Cases where the two signals disagree are discarded.
@@ -121,7 +121,7 @@ Rules:
   record must let a reader reason to the diagnosis, not read it off.
 - Extract laboratory values as numbers with units and a reference range. Use the
   ranges the article gives; where it gives none, use the conventional adult range.
-- Include investigations that came back normal — a record where every test is
+- Include investigations that came back normal -- a record where every test is
   abnormal is not a real patient.
 - Exclude treatment, response to treatment and follow-up: they reveal the answer.
 - Set usable=false if the article is a review, has no individual patient, or gives
@@ -265,7 +265,7 @@ def collect(
 
         try:
             article = fetch(pmcid)
-        except Exception as exc:  # noqa: BLE001 — reported, collection continues
+        except Exception as exc:  # noqa: BLE001 -- reported, collection continues
             rejected.append((pmcid, f"fetch failed: {type(exc).__name__}"))
             continue
         if article is None:

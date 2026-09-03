@@ -4,7 +4,7 @@
     python scripts/check_llm.py --provider google --list-models
 
 Verifies three things in order: the key is accepted, plain completion works, and
-**structured output honours the schema** — that last one is what the whole agent
+**structured output honours the schema** -- that last one is what the whole agent
 depends on, and it is the part that differs most between providers.
 """
 
@@ -78,7 +78,7 @@ def main() -> int:
 
     signature = client.model_signature()
     print(f"Provider: {signature}")
-    print(f"Mandated by the brief: {'yes' if signature.is_mandated else 'NO — development only'}\n")
+    print(f"Mandated by the brief: {'yes' if signature.is_mandated else 'NO -- development only'}\n")
 
     # 1. plain completion
     print("[1/2] plain completion ...", end=" ", flush=True)
@@ -88,14 +88,14 @@ def main() -> int:
             "Name the single most common cause of euvolaemic hyponatraemia. Answer in under 10 words.",
             max_tokens=200,
         )
-    except Exception as exc:  # noqa: BLE001 — this script exists to surface it
+    except Exception as exc:  # noqa: BLE001 -- this script exists to surface it
         print("FAILED")
         print(f"      {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     print("ok")
     print(f"      {text.strip()[:140]}")
 
-    # 2. structured output — the contract the agent actually relies on
+    # 2. structured output -- the contract the agent actually relies on
     print("\n[2/2] structured output ...", end=" ", flush=True)
     try:
         payload = client.complete_json(

@@ -1,7 +1,7 @@
 """The 7 nodes of the RCA state machine.
 
 Each node is a plain function ``(RCAState) -> dict`` returning only the state keys
-it changes — no langgraph import here, so nodes are unit-testable in isolation and
+it changes -- no langgraph import here, so nodes are unit-testable in isolation and
 the wiring stays in graph.py.
 
 Flow::
@@ -64,7 +64,7 @@ Rules:
   copied exactly from a [passage_id] tag above. Evidence citing an id that was not provided
   is discarded.
 - polarity is "supports" if the passage plus the patient's findings argue FOR this cause,
-  "contradicts" if they argue AGAINST it. Report both honestly — contradicting evidence is
+  "contradicts" if they argue AGAINST it. Report both honestly -- contradicting evidence is
   as valuable as supporting evidence.
 - text states the concrete clinical link, referring to the patient's actual findings
   (e.g. "urine osmolality 320 mOsm/kg is inappropriately concentrated for serum sodium 122").
@@ -172,13 +172,13 @@ def retrieval_query(case, cause: str) -> str:
     Two things are deliberately *not* in the query:
 
     - The *contradicting* findings of the cause. Including them pulls retrieval
-      toward the passages describing the rival causes — querying SIADH with
+      toward the passages describing the rival causes -- querying SIADH with
       "hypovolaemia oedema" returns generic volume-status prose instead of the
       SIADH diagnostic criteria. The discriminating thresholds live in the
       supporting passages anyway, so the weighting node can still argue *against*
       the cause from them.
     - The presentation name. Retrieval is already filtered to the presentation in
-      Qdrant, so the term carries no discriminative signal — but it does add
+      Qdrant, so the term carries no discriminative signal -- but it does add
       lexical mass matching the generic overview article, which crowds out the
       cause-specific passages. Measured on the demo case: dropping "hyponatremia"
       moved "SIADH / Diagnosis" from unretrieved (k=4) to rank 1.
@@ -210,7 +210,7 @@ def node_hypothesis_generation(state: RCAState) -> dict:
 
     user = (
         f"{render_case(case)}\n\n"
-        f"Candidate root causes (closed list — copy verbatim):\n"
+        f"Candidate root causes (closed list -- copy verbatim):\n"
         + "\n".join(f"- {c}" for c in candidates)
     )
     result = client.complete_json(SYSTEM_HYPOTHESIS, user, HYPOTHESIS_SCHEMA)
@@ -334,7 +334,7 @@ def node_refinement(state: RCAState) -> dict:
     needs = thin and count < MAX_REFINEMENTS
 
     reason = "thin evidence" if thin else "sufficient evidence"
-    trace = [f"refinement: pass {count} — {reason}, needs_refinement={needs}"]
+    trace = [f"refinement: pass {count} -- {reason}, needs_refinement={needs}"]
     return {
         "needs_refinement": needs,
         "refinement_count": count + 1,
@@ -369,7 +369,7 @@ def node_calibration(state: RCAState) -> dict:
     Naive `raw / sum(raw)` normalisation is *structurally overconfident*: a single
     surviving hypothesis always scores 1.0 no matter how thin its evidence, which
     is precisely the failure mode the safety gate exists to catch. So the
-    denominator reserves `UNEXPLAINED_MASS` for "none of the causes considered" —
+    denominator reserves `UNEXPLAINED_MASS` for "none of the causes considered" --
     confidence can then only approach 1.0 when the evidence mass is genuinely
     large relative to that reserve.
 
@@ -389,7 +389,7 @@ def node_calibration(state: RCAState) -> dict:
         try:
             hypotheses, verbal_trace = verbalized.apply(state["case"], hypotheses)
             trace += verbal_trace
-        except Exception as exc:  # noqa: BLE001 — the derived score still stands
+        except Exception as exc:  # noqa: BLE001 -- the derived score still stands
             trace.append(f"verbalized: skipped ({type(exc).__name__}: {exc})")
 
     total = sum(h.raw_score for h in hypotheses) + UNEXPLAINED_MASS

@@ -1,16 +1,16 @@
-"""The abstain / escalate gate — the engine's safety boundary.
+"""The abstain / escalate gate -- the engine's safety boundary.
 
 A diagnostic engine that always answers is more dangerous than one that says "I
 cannot tell, escalate this". This module decides which of the two a differential
-warrants, and — just as importantly — records *why*, so a clinician auditing a
+warrants, and -- just as importantly -- records *why*, so a clinician auditing a
 deferral can see the reasoning rather than a bare flag.
 
 The four rules (from the Step 1 scope document)
 -----------------------------------------------
-  R1  nothing survived citation grounding — the engine has no traceable claim
-  R2  top-1 and top-2 are too close to separate — genuine diagnostic ambiguity
-  R3  the leading hypothesis rests on too little evidence — thin, not ambiguous
-  R4  the conformal prediction set is too large — coverage needs too many causes
+  R1  nothing survived citation grounding -- the engine has no traceable claim
+  R2  top-1 and top-2 are too close to separate -- genuine diagnostic ambiguity
+  R3  the leading hypothesis rests on too little evidence -- thin, not ambiguous
+  R4  the conformal prediction set is too large -- coverage needs too many causes
 
 All triggering rules are reported, not just the first. "Deferred because the top
 two are inseparable *and* the evidence is thin" is a different clinical situation
@@ -21,14 +21,14 @@ Rules that cannot be evaluated are recorded as such
 R4 needs a conformal calibrator fitted for this presentation. When there is none,
 the rule is *not silently skipped*: it is reported in `notes`, because "the
 coverage guarantee was never checked" is information the reader needs. It does not
-force a deferral either — that would make the engine useless before calibration
+force a deferral either -- that would make the engine useless before calibration
 exists, which is not the same thing as being safe.
 
 Thresholds
 ----------
 Defaults come from config/settings.py and are **placeholders**. `fit_margin_threshold`
 discharges that debt properly: it sweeps the margin on labelled cases and picks the
-loosest threshold meeting a target error rate among the cases kept — the standard
+loosest threshold meeting a target error rate among the cases kept -- the standard
 selective-prediction trade-off, fitted rather than guessed.
 """
 
@@ -178,7 +178,7 @@ def selective_risk(records: list[CalibrationRecord], margin: float) -> tuple[flo
 
     A case is *kept* when its top-1/top-2 margin clears `margin`; it is an error
     when the top-1 cause is not the true one. Deferred cases count against
-    coverage, not against risk — that is the point of deferring.
+    coverage, not against risk -- that is the point of deferring.
     """
     kept = errors = 0
     for record in records:
@@ -213,20 +213,20 @@ def fit_margin_threshold(
     cases, since every deferral costs a clinician's time.
 
     Scanning the grid upward finds it directly. Coverage is monotonically
-    decreasing in the margin — tightening the threshold can only remove cases,
-    never add them — so the *first* qualifying margin is necessarily the one with
+    decreasing in the margin -- tightening the threshold can only remove cases,
+    never add them -- so the *first* qualifying margin is necessarily the one with
     the highest coverage. Searching for a maximum instead would be equivalent, and
     dead complexity in a safety parameter is worth not having.
 
     `min_kept` is the safety floor that makes the fit mean anything. A threshold so
     strict that only a handful of cases survive has an estimated risk built from
-    that handful — pure noise. Measured on 150 calibration cases, ignoring this let
+    that handful -- pure noise. Measured on 150 calibration cases, ignoring this let
     the fitter return a threshold that kept 5 cases, "achieved" the target on them,
     and then missed it by a factor of two on held-out data. Candidates retaining
     fewer than `min_kept` cases are therefore not eligible, however good they look.
 
     If no threshold reaches the target, returns the loosest *eligible* one along
-    with the risk it actually achieves — the caller must see that the target was
+    with the risk it actually achieves -- the caller must see that the target was
     missed rather than receive a threshold that silently fails it.
     """
     grid = [i / (steps - 1) for i in range(steps)]

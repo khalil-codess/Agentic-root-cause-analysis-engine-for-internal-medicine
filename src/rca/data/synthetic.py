@@ -1,11 +1,11 @@
-"""Synthetic vignette factory — coverage for the presentations with no real data.
+"""Synthetic vignette factory -- coverage for the presentations with no real data.
 
 DDXPlus supplies dyspnoea cases and nothing else: anaemia is an undifferentiated
 label there and hyponatraemia is absent entirely (see `rca/data/ddxplus.py`). This
 module fills that gap by generating clinically coherent vignettes seeded from the
 clinician-curated ontology.
 
-WHAT THESE CASES ARE FOR — AND WHAT THEY ARE NOT
+WHAT THESE CASES ARE FOR -- AND WHAT THEY ARE NOT
 =================================================
 A vignette generated *from* the ontology and then judged by an engine that reasons
 *with* the same ontology is circular. If the generator writes "urine osmolality
@@ -20,15 +20,15 @@ remember.
 
 The three passes
 ----------------
-1. **Generation** — one vignette per cause, seeded with that cause's supporting
+1. **Generation** -- one vignette per cause, seeded with that cause's supporting
    findings, written as prose plus structured labs rather than as a list of
    ontology tokens.
-2. **Self-critique** — a second call that reads the vignette *without being told it
+2. **Self-critique** -- a second call that reads the vignette *without being told it
    was generated for a purpose* and reports internal contradictions and whether
    the picture actually discriminates the intended cause. Vignettes that fail are
    rejected, not silently kept: a data factory whose quality gate never rejects
    anything is not a quality gate.
-3. **Hard negatives** — vignettes built from the `near_miss_pairs` in the reasoning
+3. **Hard negatives** -- vignettes built from the `near_miss_pairs` in the reasoning
    schema: a picture that superficially resembles cause A while carrying the
    discriminator for cause B. These are what stress evidence weighting and the
    abstention gate, which a set of textbook cases never will.
@@ -95,7 +95,7 @@ Rules:
 - Give laboratory values as numbers with units and a realistic reference range.
   The values must be internally coherent with each other and with the narrative.
 - Include the discriminating investigations a clinician would actually have,
-  including ones that come back normal — a vignette where every test is abnormal
+  including ones that come back normal -- a vignette where every test is abnormal
   is not a real patient.
 """
 
@@ -215,8 +215,8 @@ def _prompt_for(spec: VignetteSpec) -> str:
             "",
             f"HARD NEGATIVE. This patient must superficially suggest: {spec.resembles}.",
             "",
-            "Build that resemblance ONLY from context — the presenting complaint, the past "
-            "history, a comorbidity, a drug, a demographic detail — the kind of thing that "
+            "Build that resemblance ONLY from context -- the presenting complaint, the past "
+            "history, a comorbidity, a drug, a demographic detail -- the kind of thing that "
             "primes a clinician before they look at the data. For example:",
             *(f"- a history or context consistent with: {finding}" for finding in shared[:5]),
             "",
@@ -224,7 +224,7 @@ def _prompt_for(spec: VignetteSpec) -> str:
             "coherent with the TARGET cause, and coherent with each other. Do NOT write "
             "contradictory signs (a dehydrated history with moist mucous membranes, a normal "
             "examination with markedly abnormal renal function). A hard negative misleads by "
-            "suggestion, never by containing findings that cannot both be true — the second is "
+            "suggestion, never by containing findings that cannot both be true -- the second is "
             "simply an incoherent vignette, and will be rejected.",
             "",
             "A careless reader who stops at the history should land on the wrong cause; a "
@@ -301,8 +301,8 @@ def plan_batch(
 ) -> list[VignetteSpec]:
     """The specs to generate: one per cause, plus a hard negative per near-miss pair.
 
-    Hard negatives are generated in both directions — a picture that looks like A
-    but is B, and one that looks like B but is A — because a differential that only
+    Hard negatives are generated in both directions -- a picture that looks like A
+    but is B, and one that looks like B but is A -- because a differential that only
     ever errs one way is not being stressed.
     """
     specs = [

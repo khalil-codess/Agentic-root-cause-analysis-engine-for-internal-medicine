@@ -1,9 +1,9 @@
-"""AgentClinic integration — sequential consultation instead of a handed-over case.
+"""AgentClinic integration -- sequential consultation instead of a handed-over case.
 
 WHAT THE AUDIT FOUND (2026-09-03)
 ==================================
 AgentClinic's MedQA scenario set holds 107 OSCE cases spanning all of medicine.
-Matched against this engine's scope — 3 presentations, 17 root causes — **2 are
+Matched against this engine's scope -- 3 presentations, 17 root causes -- **2 are
 usable** (an asthma case and a pneumonia case, both dyspnoea). A third apparent
 match, "Intraventricular Hemorrhage", is a neonatal brain bleed and not a cause of
 anaemia from blood loss.
@@ -17,7 +17,7 @@ AgentClinic's *contribution* is not its cases but its **protocol**: an OSCE-styl
 consultation in which the doctor must ask for information rather than being handed
 a complete picture, and is scored on reaching the diagnosis through that dialogue.
 That protocol applies to any case, and this module implements it over the corpora
-the engine actually has — DDXPlus, synthetic vignettes, clinician-curated cases —
+the engine actually has -- DDXPlus, synthetic vignettes, clinician-curated cases --
 while still running the two genuine AgentClinic scenarios so the integration with
 the published benchmark is demonstrated rather than claimed.
 
@@ -41,7 +41,7 @@ Static mode hands over everything and scores the differential. Sequential mode
 scores the *consultation*: how many questions were needed, whether the engine
 converged at all, and whether it stopped asking when it had enough. An engine that
 reaches the right answer only after being told everything is not the same as one
-that knows what to ask for — and only the second is clinically useful.
+that knows what to ask for -- and only the second is clinically useful.
 """
 
 from __future__ import annotations
@@ -198,7 +198,7 @@ Rules:
 class PatientActor:
     """An LLM playing the patient, answering only what is asked.
 
-    Holds the complete case and reveals it a question at a time — the mechanism
+    Holds the complete case and reveals it a question at a time -- the mechanism
     that makes the consultation a test of information-gathering rather than of
     reading comprehension.
     """
@@ -246,7 +246,7 @@ class Consultation:
 def opening_case(full: PatientCase) -> PatientCase:
     """What the doctor sees before asking anything: the presenting complaint only.
 
-    Labs are withheld — being handed the discriminating investigation up front is
+    Labs are withheld -- being handed the discriminating investigation up front is
     exactly what the sequential protocol exists to prevent.
     """
     return full.model_copy(
@@ -285,8 +285,8 @@ def consult(
 ) -> Consultation:
     """Run an OSCE-style consultation: ask, learn, re-reason, until committed.
 
-    The loop stops when the abstention gate commits — the engine deciding it has
-    enough — or when the turn budget runs out. Running out is recorded as
+    The loop stops when the abstention gate commits -- the engine deciding it has
+    enough -- or when the turn budget runs out. Running out is recorded as
     `converged=False` rather than being smoothed over: an engine that never stops
     asking has failed the consultation even if its final answer is right.
     """

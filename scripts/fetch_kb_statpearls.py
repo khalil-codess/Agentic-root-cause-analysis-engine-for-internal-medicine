@@ -5,15 +5,15 @@ NIH, structured in exactly the sections root-cause reasoning needs (Etiology,
 Pathophysiology, Evaluation, Differential Diagnosis). It is a much closer stand-in
 for the brief's mandated MSD/Merck narrative than Wikipedia.
 
-LICENCE — READ BEFORE USING THE OUTPUT
+LICENCE -- READ BEFORE USING THE OUTPUT
 --------------------------------------
 StatPearls is **CC BY-NC-ND 4.0**, which is *more* restrictive than Wikipedia's
 CC BY-SA:
-  * BY  — attribution required. Satisfied: every passage carries source + section
+  * BY  -- attribution required. Satisfied: every passage carries source + section
           + URL through `Passage.citation`.
-  * NC  — **non-commercial use only**. This is an industrial internship: if the
+  * NC  -- **non-commercial use only**. This is an industrial internship: if the
           engine is ever productised, this KB may not ship with it.
-  * ND  — **no derivative works**. Chunking and indexing for internal retrieval is
+  * ND  -- **no derivative works**. Chunking and indexing for internal retrieval is
           defensible as internal use; redistributing the chunks is not.
           `data/kb_sources/` is gitignored, keep it that way.
 
@@ -65,7 +65,7 @@ KEEP_SECTIONS = {
     "pearls and other issues",
 }
 
-# (NBK accession, expected article title) per presentation — hand-curated.
+# (NBK accession, expected article title) per presentation -- hand-curated.
 ARTICLES: dict[str, list[tuple[str, str]]] = {
     "hyponatremia": [
         ("NBK470386", "Hyponatremia"),
@@ -207,19 +207,19 @@ def main() -> int:
             # A wrong id would silently poison the KB with the wrong specialty
             # (e.g. paediatric asthma cited for an adult case). Refuse it.
             if expected.lower() not in actual.lower():
-                print(f"    [!] {nbk}: expected {expected!r}, page says {actual!r} — skipped")
+                print(f"    [!] {nbk}: expected {expected!r}, page says {actual!r} -- skipped")
                 failed += 1
                 continue
 
             sections = extract_sections(page)
             if not sections:
-                print(f"    [!] {nbk}: no indexable section found — skipped")
+                print(f"    [!] {nbk}: no indexable section found -- skipped")
                 failed += 1
                 continue
 
             front = (
                 "---\n"
-                f"source: StatPearls — {actual} ({LICENCE})\n"
+                f"source: StatPearls -- {actual} ({LICENCE})\n"
                 f"url: {BASE_URL}/{nbk}/\n"
                 "---\n"
             )
@@ -229,7 +229,7 @@ def main() -> int:
             print(f"    {len(body):6d} chars, {len(sections)} sections -> {path.name}")
 
     print(f"\nWrote {written} article(s); {failed} failed/skipped.")
-    print(f"Licence: {LICENCE} — non-commercial, no derivatives. Keep data/kb_sources/ out of VCS.")
+    print(f"Licence: {LICENCE} -- non-commercial, no derivatives. Keep data/kb_sources/ out of VCS.")
     print("Next: python scripts/check_kb_sources.py && python scripts/build_kb.py --recreate")
     return 0 if failed == 0 else 1
 
