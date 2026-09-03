@@ -310,6 +310,33 @@ def _chat_key(name: str, case_id: str) -> str:
     return f"chat_{name}_{case_id}"
 
 
+def render_record_scope(case: PatientCase) -> None:
+    """What this patient actually has answers for.
+
+    The actor answers strictly from the record and refuses rather than inventing a
+    finding, so a question about anything the record is silent on comes back as a
+    refusal. That is the actor working correctly, but it reads as a broken chatbot
+    unless the asker can see where the record stops.
+    """
+    sections = [
+        ("Investigations", [lab.name.replace("_", " ") for lab in case.labs]),
+        ("Past history", list(case.pmh)),
+        ("Medications", list(case.medications)),
+        ("Comorbidities", list(case.comorbidities)),
+    ]
+    with st.expander("What this patient has answers for -- read before asking"):
+        st.caption(
+            "The patient answers only from the record and never invents a finding, "
+            "not even a reassuring one. Ask outside this list and you will get "
+            "\"nobody has asked me about that\" -- that is the safeguard working, "
+            "not a failure."
+        )
+        st.markdown(f"**Symptoms and examination**  \n{case.hpi or '--'}")
+        for title, items in sections:
+            if items:
+                st.markdown(f"**{title}**  \n{', '.join(items)}")
+
+
 def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
     """A live, step-by-step consultation between the engine and a simulated patient.
 
@@ -410,6 +437,7 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
         "then asks what it needs to resolve its own uncertainty, and you can "
         "interject a question of your own at any point."
     )
+    render_record_scope(full_case)
 
     for role, text in st.session_state[history_key]:
         avatar = "\U0001f9d1" if role == "patient" else "\U0001fa7a"
