@@ -10,6 +10,9 @@ dependencies = [
     "langchain-core>=0.3.0",
     # --- Reasoning model (mandated: Claude Opus 4.x via API) ---
     "anthropic>=0.69.0",
+    # --- Alternative LLM backends (development only; see rca/llm/providers.py) ---
+    "google-genai>=1.0.0",
+    "requests>=2.31.0",
     # --- Retrieval (mandated: BGE-M3 + Qdrant) ---
     "FlagEmbedding>=1.3.0",
     "qdrant-client>=1.12.0",
@@ -30,6 +33,9 @@ dev = [
     "pytest>=8.0",
     "pytest-mock>=3.14",
     "ruff>=0.6.0",
+]
+demo = [
+    "streamlit>=1.30.0",
 ]
 
 [build-system]

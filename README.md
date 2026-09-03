@@ -42,6 +42,20 @@ python eval/run_eval.py                 # RCA vs baselines: top-k, ECE/Brier, co
 pytest                                  # unit tests (LLM/Qdrant mocked)
 ```
 
+## Live demo (reasoning-transparency)
+
+```bash
+pip install -e ".[demo]"
+streamlit run demo/app.py
+```
+
+A Streamlit UI over the real pipeline — pick a real case (evaluation demo, PMC case
+report, or synthetic vignette) or build one by hand, then run it live against the
+configured LLM and Qdrant. Nothing is precomputed: citations, confidence, the
+abstention decision, and the full reasoning trace all come from an actual run. The
+model badge mirrors `eval/run_eval.py`'s integrity guard — a development backend is
+flagged, exactly as in the written evaluation reports.
+
 ## Repository layout
 
 See `docs/architecture.md`. Metrics reported in the write-up come **only** from physician-curated
