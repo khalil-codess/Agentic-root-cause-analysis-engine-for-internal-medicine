@@ -121,11 +121,13 @@ def mock_agent(monkeypatch, passages):
                         "cause": "SIADH",
                         "confidence": 0.9,
                         "would_change_my_mind": "A urine sodium below 20 mmol/L.",
+                        "question_for_patient": "Have you had your urine tested, and were you told the result?",
                     },
                     {
                         "cause": "Hypovolaemic hyponatraemia",
                         "confidence": 0.1,
                         "would_change_my_mind": "Postural hypotension on examination.",
+                        "question_for_patient": "Do you feel dizzy or light-headed when you stand up?",
                     },
                 ]
             }

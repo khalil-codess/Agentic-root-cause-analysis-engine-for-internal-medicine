@@ -240,6 +240,12 @@ class Consultation:
     differential: RankedDifferential
     transcript: list[tuple[str, str]] = field(default_factory=list)
     converged: bool = False  # committed rather than running out of turns
+    # Why the loop ended: committed | budget | repeated | no_question. `converged`
+    # alone collapses three different failures into one bit, and they are not the
+    # same finding about the engine: spending the whole budget still asking is an
+    # engine that will not settle, while repeating itself or having nothing to ask
+    # is an engine that has stopped being able to make progress at all.
+    stop_reason: str = "committed"
 
     @property
     def top(self) -> str | None:
@@ -268,18 +274,34 @@ def opening_case(full: PatientCase) -> PatientCase:
 def next_question(differential: RankedDifferential) -> str | None:
     """The question to ask next, taken from the engine's own stated uncertainty.
 
-    `verbalized.py` already elicits what would most change the assessment; the
-    trace carries it. Re-deriving a question here would ignore the reasoning the
-    engine actually did.
+    `verbalized.py` elicits two things per hypothesis: the finding that would most
+    change the assessment, and the question to put to the patient to get at it.
+    Both reach the trace. Re-deriving a question here would ignore the reasoning
+    the engine actually did, so the engine's own wording is passed through.
+
+    The patient-directed question is preferred because the caveat is written for a
+    clinician and is frequently unaskable -- "a high fractional excretion of uric
+    acid that normalizes with volume resuscitation" is a reasonable thing to want
+    and an impossible thing to ask a patient, and the actor rightly declines it.
+    The caveat is still used when no question was elicited, since a caveat naming a
+    plain finding ("a urine sodium below 20 mmol/L") does work as one.
+
+    The last fallback fires when nothing survived grounding, so nothing was
+    elicited at all. It used to ask which investigation would settle the diagnosis
+    -- again a clinician's question: the patient declined, the differential did not
+    move, and the next turn asked it again. Ask for what a patient can supply.
     """
-    for line in reversed(differential.reasoning_trace):
-        if "would change my mind on" in line:
-            _, _, caveat = line.partition(":")
-            if caveat.strip():
-                return caveat.strip()
+    for prefix in ("ask the patient about", "would change my mind on"):
+        for line in reversed(differential.reasoning_trace):
+            if prefix in line:
+                _, _, text = line.partition(":")
+                if text.strip():
+                    return text.strip()
     if differential.escalation_reason:
-        top = differential.top.cause if differential.top else "the leading cause"
-        return f"What investigation would confirm or exclude {top}?"
+        # Deliberately not named after the leading cause: when this fires there is
+        # usually no leading cause, and telling a patient which diagnosis is
+        # suspected invites the actor to tailor what it reports.
+        return "What tests or investigations have you had, and what did they show?"
     return None
 
 
@@ -295,6 +317,12 @@ def consult(
     enough -- or when the turn budget runs out. Running out is recorded as
     `converged=False` rather than being smoothed over: an engine that never stops
     asking has failed the consultation even if its final answer is right.
+
+    It also stops when the engine repeats itself. `next_question` reads the
+    differential, so a differential that did not move regenerates the identical
+    question; asking it again cannot add information, it only spends the budget.
+    Measured before this guard: four turns on one question, all four answered
+    "that has not been assessed".
     """
     from rca.pipeline import run_rca
 
@@ -305,10 +333,15 @@ def consult(
 
     differential = runner(known)
     turns = 0
+    stop_reason: str | None = None
 
     while differential.abstained and turns < max_turns:
         question = next_question(differential)
         if question is None:
+            stop_reason = "no_question"
+            break
+        if question in {asked for asked, _ in transcript}:
+            stop_reason = "repeated"
             break
         answer = actor.answer(question)
         transcript.append((question, answer))
@@ -322,12 +355,16 @@ def consult(
         )
         differential = runner(known)
 
+    if stop_reason is None:
+        stop_reason = "budget" if differential.abstained else "committed"
+
     return Consultation(
         case_id=full_case.case_id,
         turns=turns,
         differential=differential,
         transcript=transcript,
         converged=not differential.abstained,
+        stop_reason=stop_reason,
     )
 
 

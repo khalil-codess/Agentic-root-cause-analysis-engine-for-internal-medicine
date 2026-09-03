@@ -243,10 +243,17 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
     opening_confidence = (differential.top.calibrated_confidence or 0.0) if differential.top else 0.0
 
     turns = 0
+    asked: list[str] = []
+    stop_reason = None
     while differential.abstained and turns < max_turns:
         question = next_question(differential)
         if question is None:
+            stop_reason = "it has nothing further it knows how to ask"
             break
+        if question in asked:
+            stop_reason = "it has started repeating itself, so asking again cannot inform"
+            break
+        asked.append(question)
         st.chat_message("assistant", avatar="\U0001fa7a").write(
             f"**Question {turns + 1}:** {question}"
         )
@@ -275,6 +282,7 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
             st.write(
                 f"**I still can't commit after {turns} question(s).** "
                 f"{differential.escalation_reason or 'Escalating to the clinician.'}"
+                + (f"  \nStopped early: {stop_reason}." if stop_reason else "")
             )
 
     st.divider()

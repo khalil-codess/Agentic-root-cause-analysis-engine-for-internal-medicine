@@ -49,8 +49,14 @@ CONFIDENCE_SCHEMA: dict[str, Any] = {
                     "cause": {"type": "string"},
                     "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
                     "would_change_my_mind": {"type": "string"},
+                    "question_for_patient": {"type": "string"},
                 },
-                "required": ["cause", "confidence", "would_change_my_mind"],
+                "required": [
+                    "cause",
+                    "confidence",
+                    "would_change_my_mind",
+                    "question_for_patient",
+                ],
                 "additionalProperties": False,
             },
         }
@@ -72,6 +78,12 @@ Rules:
 - For each cause, state in one sentence the single finding or test result that
   would most change your assessment. If nothing would, say so plainly — that is
   itself informative.
+- Then give the one question you would put to the PATIENT to get at it. The patient
+  is not a clinician: they can describe symptoms, their history, their medicines,
+  and report results they have been told, but they cannot tell you which test to
+  order or interpret a fractional excretion. Ask in plain language, as you would at
+  the bedside. If nothing could be learned by asking the patient, give an empty
+  string rather than inventing a question they cannot answer.
 """
 
 
@@ -94,15 +106,23 @@ def elicit(
 ) -> tuple[dict[str, float], dict[str, str]]:
     """Ask the model for a confidence per hypothesis.
 
-    Returns (confidence by cause, what-would-change-my-mind by cause). Causes the
-    model does not score are simply absent, and the caller falls back to the
-    derived score for them rather than assuming zero.
+    Returns (confidence by cause, what-would-change-my-mind by cause, question to
+    put to the patient by cause). Causes the model does not score are simply
+    absent, and the caller falls back to the derived score for them rather than
+    assuming zero.
+
+    The caveat and the question are both kept because they serve different readers.
+    The caveat is the clinician's audit handle -- it says what the reasoning turns
+    on, in clinical terms. The question is what the sequential consultation can
+    actually ask, and a caveat is usually unusable as one: "a high fractional
+    excretion of uric acid that normalizes with volume resuscitation" is a sound
+    thing to want and an impossible thing to ask a patient.
     """
     from rca.agent.nodes import render_case
     from rca.llm import client
 
     if not hypotheses:
-        return {}, {}
+        return {}, {}, {}
 
     user = (
         f"{render_case(case)}\n\n"
@@ -114,13 +134,15 @@ def elicit(
     known = {h.cause for h in hypotheses}
     confidences: dict[str, float] = {}
     caveats: dict[str, str] = {}
+    questions: dict[str, str] = {}
     for item in payload.get("assessments", []):
         cause = str(item.get("cause", "")).strip()
         if cause not in known:
             continue  # a cause that is not in the differential cannot be scored
         confidences[cause] = max(0.0, min(1.0, float(item.get("confidence", 0.0))))
         caveats[cause] = str(item.get("would_change_my_mind", "")).strip()
-    return confidences, caveats
+        questions[cause] = str(item.get("question_for_patient", "")).strip()
+    return confidences, caveats, questions
 
 
 def blend(
@@ -160,7 +182,7 @@ def apply(
     confidence never changed the order, it would be a decorative field rather than
     part of the reasoning, and the trace records when it does.
     """
-    confidences, caveats = elicit(case, hypotheses)
+    confidences, caveats, questions = elicit(case, hypotheses)
     if not confidences:
         return hypotheses, ["verbalized: model returned no usable assessment"]
 
@@ -189,4 +211,7 @@ def apply(
     for cause, caveat in caveats.items():
         if caveat:
             trace.append(f"  would change my mind on {cause}: {caveat}")
+        question = questions.get(cause)
+        if question:
+            trace.append(f"  ask the patient about {cause}: {question}")
     return blended, trace

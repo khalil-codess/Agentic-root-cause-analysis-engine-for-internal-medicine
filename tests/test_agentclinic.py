@@ -131,9 +131,39 @@ def test_the_next_question_comes_from_the_engines_own_uncertainty():
     assert next_question(differential) == "A BNP below 100 pg/mL."
 
 
+def test_the_patient_is_asked_the_question_written_for_them():
+    """The caveat is written for a clinician and is often unaskable -- the measured
+    failure was "a high fractional excretion of uric acid that normalizes with
+    volume resuscitation", which the patient can only decline, leaving the
+    differential unmoved and the next turn asking it again.
+
+    `verbalized.py` elicits a patient-directed question alongside the caveat, and
+    that is what the consultation must put to the patient.
+    """
+    differential = _differential(
+        abstained=True,
+        trace=[
+            "  would change my mind on Heart failure: A high fractional excretion of urea.",
+            "  ask the patient about Heart failure: Do you get short of breath lying flat?",
+        ],
+    )
+    assert next_question(differential) == "Do you get short of breath lying flat?"
+
+
 def test_a_question_is_still_asked_when_no_caveat_was_recorded():
+    """The fallback fires when nothing survived grounding, so nothing was elicited.
+
+    It used to ask which investigation would confirm the leading cause -- a question
+    for a clinician, which the patient can only decline. It must ask for something
+    the patient can actually supply, and must not name the suspected diagnosis:
+    when this path fires there is usually no leading cause to name, and telling a
+    patient which diagnosis is suspected invites the actor to tailor its answer.
+    """
     question = next_question(_differential(abstained=True))
-    assert question and "Heart failure" in question
+
+    assert question
+    assert "Heart failure" not in question
+    assert "what did they show" in question.lower()
 
 
 def test_no_question_is_invented_once_the_engine_has_committed():
@@ -181,19 +211,53 @@ def test_consultation_stops_as_soon_as_the_engine_commits(monkeypatch, full_case
 
 def test_running_out_of_turns_is_recorded_not_smoothed_over(monkeypatch, full_case):
     """An engine that never stops asking has failed the consultation, even if its
-    final ranking happens to be right."""
+    final ranking happens to be right.
+
+    The questions have to differ turn to turn, or the repeat guard below ends the
+    consultation first and this stops testing the budget at all.
+    """
+    from rca.llm import client
+
+    monkeypatch.setattr(client, "complete", lambda *a, **k: "That has not been assessed.")
+    asked = {"n": 0}
+
+    def runner(case):
+        asked["n"] += 1
+        return _differential(
+            abstained=True,
+            trace=[f"  would change my mind on Heart failure: Question {asked['n']}?"],
+        )
+
+    result = consult(full_case, max_turns=2, runner=runner)
+
+    assert result.turns == 2
+    assert result.converged is False
+    assert result.stop_reason == "budget"
+    assert result.top == "Heart failure"  # right answer, failed consultation
+
+
+def test_the_same_question_is_not_asked_twice(monkeypatch, full_case):
+    """`next_question` reads the differential, so a differential that does not move
+    regenerates the identical question. Re-asking it cannot add information -- it
+    only spends the budget. Measured before the guard: four turns, one question,
+    four "that has not been assessed".
+
+    Stopping here is still a failed consultation, but a different failure from
+    exhausting the budget, so it is recorded as its own reason rather than being
+    folded into `converged=False`.
+    """
     from rca.llm import client
 
     monkeypatch.setattr(client, "complete", lambda *a, **k: "That has not been assessed.")
     trace = ["  would change my mind on Heart failure: Anything at all?"]
 
     result = consult(
-        full_case, max_turns=2, runner=lambda case: _differential(abstained=True, trace=trace)
+        full_case, max_turns=4, runner=lambda case: _differential(abstained=True, trace=trace)
     )
 
-    assert result.turns == 2
+    assert result.turns == 1, "asking the identical question again cannot inform"
     assert result.converged is False
-    assert result.top == "Heart failure"  # right answer, failed consultation
+    assert result.stop_reason == "repeated"
 
 
 def test_each_answer_is_carried_into_the_next_round(monkeypatch, full_case):

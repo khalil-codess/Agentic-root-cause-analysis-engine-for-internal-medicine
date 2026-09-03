@@ -96,7 +96,7 @@ def test_causes_outside_the_differential_are_discarded(monkeypatch, case):
         ]),
     )
 
-    confidences, _ = elicit(case, [_hypothesis("SIADH", 0.5)])
+    confidences, _, _ = elicit(case, [_hypothesis("SIADH", 0.5)])
     assert set(confidences) == {"SIADH"}
 
 
@@ -111,7 +111,7 @@ def test_out_of_range_confidences_are_clamped(monkeypatch, case):
         ]),
     )
 
-    confidences, _ = elicit(
+    confidences, _, _ = elicit(
         case, [_hypothesis("SIADH", 0.5), _hypothesis("Hypovolaemic hyponatraemia", 0.2)]
     )
     assert confidences["SIADH"] == 1.0
@@ -119,7 +119,7 @@ def test_out_of_range_confidences_are_clamped(monkeypatch, case):
 
 
 def test_nothing_is_elicited_for_an_empty_differential(case):
-    assert elicit(case, []) == ({}, {})
+    assert elicit(case, []) == ({}, {}, {})
 
 
 def test_the_prompt_forbids_a_distribution():
