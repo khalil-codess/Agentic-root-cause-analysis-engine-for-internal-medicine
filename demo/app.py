@@ -306,6 +306,87 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
         )
 
 
+def _chat_key(name: str, case_id: str) -> str:
+    return f"chat_{name}_{case_id}"
+
+
+def render_interactive_chat(full_case: PatientCase) -> None:
+    """A real chat box: the user types any question, in their own words, and a
+    simulated patient -- grounded only in the real case record -- answers.
+
+    Unlike `render_consultation_chat`, nothing here is scripted: the questions
+    are not derived from the engine's uncertainty, there is no fixed turn budget,
+    and the human decides when (or whether) to ask the engine for its current
+    assessment. This is what actually answers "I want to ask a question and I
+    can't" -- the automated consultation mode never gave the user a text box.
+    """
+    from eval.agentclinic_adapter import PatientActor, opening_case
+    from rca.pipeline import run_rca
+
+    history_key = _chat_key("history", full_case.case_id)
+    case_key = _chat_key("case", full_case.case_id)
+    actor_key = _chat_key("actor", full_case.case_id)
+    diff_key = _chat_key("diff", full_case.case_id)
+
+    if history_key not in st.session_state:
+        opening = opening_case(full_case)
+        st.session_state[history_key] = [("patient", opening.hpi or "(no opening complaint on file)")]
+        st.session_state[case_key] = opening
+        st.session_state[actor_key] = PatientActor(full_case)
+        st.session_state[diff_key] = None
+
+    st.caption(
+        "Type any question, as if you were the clinician. The patient answers "
+        "only from the real record and says so honestly when something was "
+        "never assessed -- it does not volunteer anything you did not ask for."
+    )
+
+    for role, text in st.session_state[history_key]:
+        avatar = "\U0001f9d1" if role == "patient" else "\U0001fa7a"
+        st.chat_message(role, avatar=avatar).write(text)
+
+    prompt = st.chat_input("Ask the patient a question...")
+    if prompt:
+        st.session_state[history_key].append(("doctor", prompt))
+        actor: PatientActor = st.session_state[actor_key]
+        with st.spinner("Patient is answering..."):
+            answer = actor.answer(prompt)
+        st.session_state[history_key].append(("patient", answer))
+
+        current: PatientCase = st.session_state[case_key]
+        st.session_state[case_key] = current.model_copy(
+            update={
+                "case_id": f"{full_case.case_id}_q{len(actor.asked)}",
+                "hpi": f"{current.hpi}\nDoctor asked: {prompt}\nPatient: {answer}",
+            }
+        )
+        st.rerun()
+
+    st.divider()
+    cols = st.columns([1, 1])
+    if cols[0].button("Get the engine's current assessment", width="stretch"):
+        with st.spinner("Running the agentic RCA loop on the conversation so far..."):
+            try:
+                st.session_state[diff_key] = run_rca(st.session_state[case_key])
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"Run failed: {type(exc).__name__}: {exc}")
+    if cols[1].button("Reset conversation", width="stretch"):
+        for key in (history_key, case_key, actor_key, diff_key):
+            st.session_state.pop(key, None)
+        st.rerun()
+
+    differential = st.session_state.get(diff_key)
+    if differential is not None:
+        st.subheader("Current differential (based on the conversation so far)")
+        render_differential(differential)
+        if full_case.gold_root_cause and differential.top:
+            hit = differential.top.cause == full_case.gold_root_cause
+            (st.success if hit else st.error)(
+                f"Top-1 vs reference: {'HIT' if hit else 'MISS'} "
+                f"({differential.top.cause} vs {full_case.gold_root_cause})"
+            )
+
+
 # --------------------------------------------------------------------------- #
 # Case sources                                                                 #
 # --------------------------------------------------------------------------- #
@@ -390,14 +471,20 @@ with st.sidebar:
     st.header("Mode")
     mode = st.radio(
         "Interaction",
-        ["Static analysis", "Sequential consultation (chat)"],
+        [
+            "Static analysis",
+            "Interactive chat (you ask the patient)",
+            "Automated consultation (engine asks)",
+        ],
         help=(
-            "Static: hand the engine the whole case at once. Sequential: the "
-            "engine sees only the presenting complaint and must ask for what it "
-            "needs -- an OSCE-style consultation (see docs/architecture.md §4.12)."
+            "Static: hand the engine the whole case at once. Interactive: YOU "
+            "type questions to a simulated patient and check the engine's "
+            "assessment whenever you like. Automated: the engine drives the "
+            "whole OSCE-style consultation itself (see docs/architecture.md §4.12)."
         ),
     )
-    is_chat_mode = mode.startswith("Sequential")
+    is_interactive_mode = mode.startswith("Interactive")
+    is_auto_chat_mode = mode.startswith("Automated")
 
     st.divider()
     st.header("Case")
@@ -417,19 +504,22 @@ with st.sidebar:
             selected_path = paths[names.index(chosen)]
 
     st.divider()
-    if is_chat_mode:
+    compare = False
+    max_turns = None
+    run_clicked = False
+    if is_interactive_mode:
+        st.caption("Pick a case, then chat below -- no button needed, just type.")
+    elif is_auto_chat_mode:
         max_turns = st.slider(
             "Max questions before escalating", min_value=1, max_value=6, value=3,
             help="Each question costs one more model call for the doctor and one for the patient.",
         )
-        compare = False
         run_clicked = st.button("Start consultation", type="primary", width="stretch")
     else:
         compare = st.checkbox(
             "Also run the two baselines (single_prompt, retrieval_only)",
             help="The brief's required comparison. Roughly triples the wait.",
         )
-        max_turns = None
         run_clicked = st.button("Run analysis", type="primary", width="stretch")
 
 if source == "Custom case":
@@ -445,10 +535,18 @@ if case is not None:
     if case.gold_root_cause:
         st.caption(f"Reference cause on file (hidden from the engine during reasoning): {case.gold_root_cause}")
 
+if is_interactive_mode:
+    if case is None:
+        st.info("Select or build a case in the sidebar to start chatting.")
+    else:
+        st.divider()
+        st.subheader("Chat with the patient")
+        render_interactive_chat(case)
+
 if run_clicked:
     if case is None:
         st.warning("Select or build a case first.")
-    elif is_chat_mode:
+    elif is_auto_chat_mode:
         st.divider()
         st.subheader("Consultation")
         try:
