@@ -310,23 +310,30 @@ def _chat_key(name: str, case_id: str) -> str:
     return f"chat_{name}_{case_id}"
 
 
-def render_interactive_chat(full_case: PatientCase) -> None:
-    """A real chat box: the user types any question, in their own words, and a
-    simulated patient -- grounded only in the real case record -- answers.
+def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
+    """A live, step-by-step consultation between the engine and a simulated patient.
 
-    Unlike `render_consultation_chat`, nothing here is scripted: the questions
-    are not derived from the engine's uncertainty, there is no fixed turn budget,
-    and the human decides when (or whether) to ask the engine for its current
-    assessment. This is what actually answers "I want to ask a question and I
-    can't" -- the automated consultation mode never gave the user a text box.
+    The patient opens with the presenting complaint; the engine then asks whatever
+    it needs to resolve its own uncertainty, the patient answers, and the loop runs
+    on until the engine commits to a root cause or spends its turn budget.
+
+    `render_consultation_chat` runs that same protocol inside a single script
+    execution and hands back a finished transcript. This one advances one visible
+    step per interaction and keeps the conversation in session state, so it can be
+    watched turn by turn -- and so the user can interject their own question at any
+    point without discarding what came before.
     """
-    from eval.agentclinic_adapter import PatientActor, opening_case
+    from eval.agentclinic_adapter import PatientActor, next_question, opening_case
     from rca.pipeline import run_rca
 
     history_key = _chat_key("history", full_case.case_id)
     case_key = _chat_key("case", full_case.case_id)
     actor_key = _chat_key("actor", full_case.case_id)
     diff_key = _chat_key("diff", full_case.case_id)
+    diff_at_key = _chat_key("diff_at", full_case.case_id)
+    turns_key = _chat_key("turns", full_case.case_id)
+    stuck_key = _chat_key("stuck", full_case.case_id)
+    keys = (history_key, case_key, actor_key, diff_key, diff_at_key, turns_key, stuck_key)
 
     if history_key not in st.session_state:
         opening = opening_case(full_case)
@@ -334,50 +341,139 @@ def render_interactive_chat(full_case: PatientCase) -> None:
         st.session_state[case_key] = opening
         st.session_state[actor_key] = PatientActor(full_case)
         st.session_state[diff_key] = None
+        st.session_state[diff_at_key] = 0
+        st.session_state[turns_key] = 0
+        st.session_state[stuck_key] = False
+
+    def _record(role: str, text: str) -> None:
+        st.session_state[history_key].append((role, text))
+
+    def _assess(case: PatientCase, spinner: str) -> RankedDifferential:
+        """Re-run the engine and remember how much of the transcript it had seen,
+        so a later interjection can be detected as making the assessment stale."""
+        with st.spinner(spinner):
+            differential = run_rca(case)
+        st.session_state[diff_key] = differential
+        st.session_state[diff_at_key] = len(st.session_state[history_key])
+        return differential
+
+    def _is_stale() -> bool:
+        return st.session_state[diff_at_key] < len(st.session_state[history_key])
+
+    def _advance() -> str:
+        """One visible step -> assessed | asked | committed | stuck | exhausted."""
+        st.session_state[stuck_key] = False
+        case: PatientCase = st.session_state[case_key]
+        differential = st.session_state[diff_key]
+
+        # Nothing assessed yet, or the user has spoken since the last assessment.
+        if differential is None or _is_stale():
+            differential = _assess(case, "Engine is reviewing the conversation so far...")
+            return "committed" if not differential.abstained else "assessed"
+
+        if not differential.abstained:
+            return "committed"
+        if st.session_state[turns_key] >= max_turns:
+            return "exhausted"
+
+        question = next_question(differential)
+        already_asked = {text for role, text in st.session_state[history_key] if role == "doctor"}
+        if question is None or question in already_asked:
+            # `next_question` derives from the differential's "what would change my
+            # mind" caveat, so a differential that did not move produces the same
+            # question again. Re-asking it cannot add information -- it would just
+            # burn the turn budget -- so treat a repeat as having nothing left to ask.
+            st.session_state[stuck_key] = True
+            return "stuck"
+
+        _record("doctor", question)
+        actor: PatientActor = st.session_state[actor_key]
+        with st.spinner("Patient is answering..."):
+            answer = actor.answer(question)
+        _record("patient", answer)
+
+        turns = st.session_state[turns_key] + 1
+        st.session_state[turns_key] = turns
+        updated = case.model_copy(
+            update={
+                "case_id": f"{full_case.case_id}_turn{turns}",
+                "hpi": f"{case.hpi}\nDoctor asked: {question}\nPatient: {answer}",
+            }
+        )
+        st.session_state[case_key] = updated
+        _assess(updated, "Engine is re-evaluating with the new information...")
+        return "asked"
 
     st.caption(
-        "Type any question, as if you were the clinician. The patient answers "
-        "only from the real record and says so honestly when something was "
-        "never assessed -- it does not volunteer anything you did not ask for."
+        "The patient opens with the presenting complaint only -- the labs and the "
+        "rest of the history stay hidden until somebody asks for them. The engine "
+        "then asks what it needs to resolve its own uncertainty, and you can "
+        "interject a question of your own at any point."
     )
 
     for role, text in st.session_state[history_key]:
         avatar = "\U0001f9d1" if role == "patient" else "\U0001fa7a"
         st.chat_message(role, avatar=avatar).write(text)
 
-    prompt = st.chat_input("Ask the patient a question...")
+    prompt = st.chat_input("Ask the patient something yourself (optional)...")
     if prompt:
-        st.session_state[history_key].append(("doctor", prompt))
+        _record("doctor", prompt)
         actor: PatientActor = st.session_state[actor_key]
         with st.spinner("Patient is answering..."):
             answer = actor.answer(prompt)
-        st.session_state[history_key].append(("patient", answer))
-
-        current: PatientCase = st.session_state[case_key]
-        st.session_state[case_key] = current.model_copy(
+        _record("patient", answer)
+        case: PatientCase = st.session_state[case_key]
+        st.session_state[case_key] = case.model_copy(
             update={
-                "case_id": f"{full_case.case_id}_q{len(actor.asked)}",
-                "hpi": f"{current.hpi}\nDoctor asked: {prompt}\nPatient: {answer}",
+                "case_id": f"{full_case.case_id}_q{len(st.session_state[history_key])}",
+                "hpi": f"{case.hpi}\nDoctor asked: {prompt}\nPatient: {answer}",
             }
         )
         st.rerun()
 
+    differential = st.session_state[diff_key]
+    turns = st.session_state[turns_key]
+    stale = differential is not None and _is_stale()
+    committed = differential is not None and not differential.abstained and not stale
+    halted = not committed and not stale and (turns >= max_turns or st.session_state[stuck_key])
+
     st.divider()
-    cols = st.columns([1, 1])
-    if cols[0].button("Get the engine's current assessment", width="stretch"):
-        with st.spinner("Running the agentic RCA loop on the conversation so far..."):
-            try:
-                st.session_state[diff_key] = run_rca(st.session_state[case_key])
-            except Exception as exc:  # noqa: BLE001
-                st.error(f"Run failed: {type(exc).__name__}: {exc}")
-    if cols[1].button("Reset conversation", width="stretch"):
-        for key in (history_key, case_key, actor_key, diff_key):
+    if committed:
+        top = differential.top.cause if differential.top else "(none)"
+        st.success(f"**The engine has committed after {turns} question(s): {top}.**")
+    elif halted:
+        reason = (differential.escalation_reason if differential else None) or "Escalating to the clinician."
+        st.warning(
+            f"**The engine still will not commit after {turns} question(s).** {reason}"
+            + ("  \nIt has also run out of questions it knows how to ask." if st.session_state[stuck_key] else "")
+        )
+    else:
+        label = (
+            "Let the engine assess the case"
+            if differential is None or stale
+            else "Let the engine ask its next question"
+        )
+        step_cols = st.columns(2)
+        if step_cols[0].button(label, type="primary", width="stretch"):
+            _advance()
+            st.rerun()
+        if step_cols[1].button("Run to a decision", width="stretch"):
+            while _advance() in {"assessed", "asked"}:
+                pass
+            st.rerun()
+
+    if st.button("Reset conversation"):
+        for key in keys:
             st.session_state.pop(key, None)
         st.rerun()
 
-    differential = st.session_state.get(diff_key)
     if differential is not None:
-        st.subheader("Current differential (based on the conversation so far)")
+        st.subheader("Final differential" if committed else "Current differential (interim)")
+        if stale:
+            st.info(
+                "This assessment predates your last question -- advance one step to "
+                "fold the new information in."
+            )
         render_differential(differential)
         if full_case.gold_root_cause and differential.top:
             hit = differential.top.cause == full_case.gold_root_cause
@@ -508,7 +604,11 @@ with st.sidebar:
     max_turns = None
     run_clicked = False
     if is_interactive_mode:
-        st.caption("Pick a case, then chat below -- no button needed, just type.")
+        max_turns = st.slider(
+            "Max questions the engine may ask", min_value=1, max_value=8, value=4,
+            help="A cost ceiling: each question costs one patient call plus one full engine re-run.",
+        )
+        st.caption("Pick a case, then step through the consultation below.")
     elif is_auto_chat_mode:
         max_turns = st.slider(
             "Max questions before escalating", min_value=1, max_value=6, value=3,
@@ -540,8 +640,11 @@ if is_interactive_mode:
         st.info("Select or build a case in the sidebar to start chatting.")
     else:
         st.divider()
-        st.subheader("Chat with the patient")
-        render_interactive_chat(case)
+        st.subheader("Consultation")
+        try:
+            render_interactive_chat(case, max_turns)
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Consultation failed: {type(exc).__name__}: {exc}")
 
 if run_clicked:
     if case is None:
