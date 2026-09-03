@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Env / secrets
+.env
+*.key
+
+# Data — licensed / PHI-bearing sources stay out of VCS
+data/kb_sources/
+data/ddxplus/
+data/synthetic/
+data/eval_cases/
+data/case_reports/
+data/eval_corpus/
+data/agentclinic/
+!data/**/.gitkeep
+# Textbook demo cases carry no PHI and must ship, so the repo runs on a fresh clone.
+!data/eval_cases/demo_*.json
+
+# Vector store / model caches
+qdrant_storage/
+.cache/
+models/
+
+# Build artifacts — regenerable from tracked source (presentations.yaml)
+*.gpickle
+
+# Artifacts
+outputs/
+*.log
+.pytest_cache/
+.ruff_cache/

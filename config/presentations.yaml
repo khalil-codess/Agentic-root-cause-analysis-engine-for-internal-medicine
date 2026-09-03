@@ -1,0 +1,208 @@
+# Reasoning schema for the 3 target presentations (Step 1 deliverable).
+#
+# This file is the machine-readable serialization of docs/scope_reasoning_schema.md
+# (the clinician-signed Step 1 deliverable). Keep the two in sync: any cause the
+# clinician adds/removes or evidence they adjust must be reflected here.
+#
+# It drives:
+#   - hypothesis generation (agent may only propose causes listed here)
+#   - the causal ontology (nodes = findings/causes, edges = supports/contradicts)
+#   - evidence weighting (each finding->cause link has a polarity and strength)
+#
+# SAFETY: thresholds in comments (e.g. urine Na < 20 / > 30) are ENGINEERING
+# framing cues, not clinical decision rules — parameterizable, never hard-coded.
+# `strength` is a relative prior weight in [0,1]; runtime scores also fold in
+# retrieved-evidence weights. UMLS/SNOMED CUIs (`cui`) are filled during ontology
+# build (ontology/umls.py); left null until UTS access is cleared.
+# Links use YAML flow style {finding, polarity, strength}.
+
+presentations:
+
+  hyponatremia:
+    label: "Hyponatraemia"
+    definition: "Serum sodium < 135 mmol/L."
+    # Stepwise workup: confirm true hypotonic hyponatraemia -> volume status ->
+    # urine osmolality/sodium. Clinical volume assessment is unreliable alone, so
+    # biochemical evidence is weighted strongly.
+    key_axes: [plasma_osmolality, volume_status, urine_osmolality, urine_sodium]
+    causes:
+      - name: "Pseudohyponatraemia / translocational"
+        cui: "C0342582"  # UMLS: Pseudohyponatremia
+        links:
+          - {finding: plasma_osmolality_normal_high,      polarity: supports,    strength: 0.9}
+          - {finding: hyperglycaemia,                     polarity: supports,    strength: 0.7}
+          - {finding: hyperlipidaemia_hyperproteinaemia,  polarity: supports,    strength: 0.6}
+          - {finding: plasma_osmolality_low,              polarity: contradicts, strength: 0.9}  # confirms hypotonic
+      - name: "Hypovolaemic hyponatraemia"
+        cui: "C0745165"  # UMLS: HYPONATREMIA HYPOVOLEMIC
+        links:
+          - {finding: hypovolaemia,                       polarity: supports,    strength: 0.8}  # signs of dehydration
+          - {finding: urine_sodium_low,                   polarity: supports,    strength: 0.7}  # < 20: extrarenal loss
+          - {finding: diuretic_use,                       polarity: supports,    strength: 0.6}  # renal loss (UNa high + diuretic)
+          - {finding: gi_losses_history,                  polarity: supports,    strength: 0.5}
+          - {finding: oedema,                             polarity: contradicts, strength: 0.7}  # overload sign
+          - {finding: euvolaemia,                         polarity: contradicts, strength: 0.6}
+      - name: "SIADH"
+        cui: "C0021141"  # UMLS: Inappropriate ADH Syndrome
+        links:
+          - {finding: euvolaemia,                         polarity: supports,    strength: 0.7}
+          - {finding: urine_osmolality_high,              polarity: supports,    strength: 0.8}  # > 100 mOsm/kg
+          - {finding: urine_sodium_high,                  polarity: supports,    strength: 0.7}  # > 30 mmol/L
+          - {finding: uric_acid_low,                      polarity: supports,    strength: 0.4}
+          - {finding: siadh_context,                      polarity: supports,    strength: 0.5}  # malignancy/pneumonia/CNS/drugs
+          - {finding: hypovolaemia,                       polarity: contradicts, strength: 0.8}
+          - {finding: oedema,                             polarity: contradicts, strength: 0.6}
+          - {finding: urine_osmolality_low,               polarity: contradicts, strength: 0.7}
+          - {finding: thyroid_adrenal_abnormal,           polarity: contradicts, strength: 0.6}  # exclude endocrine first
+      - name: "Hypervolaemic hyponatraemia"
+        cui: "C0745162"  # UMLS: HYPONATREMIA HYPOSMOTIC HYPERVOLEMIC
+        links:
+          - {finding: oedema,                             polarity: supports,    strength: 0.8}  # oedema/ascites
+          - {finding: heart_failure_history,              polarity: supports,    strength: 0.6}
+          - {finding: cirrhosis_history,                  polarity: supports,    strength: 0.6}
+          - {finding: nephrotic_history,                  polarity: supports,    strength: 0.5}
+          - {finding: urine_sodium_low,                   polarity: supports,    strength: 0.5}
+          - {finding: no_overload,                        polarity: contradicts, strength: 0.7}
+          - {finding: urine_sodium_high_no_diuretic,      polarity: contradicts, strength: 0.5}
+      - name: "Endocrine (hypothyroidism / adrenal insufficiency)"
+        cui: "C0020676"  # UMLS: Hypothyroidism
+        cuis_extra: ["C0405580"]  # UMLS: Adrenal cortical hypofunction
+        links:
+          - {finding: tsh_high,                           polarity: supports,    strength: 0.7}
+          - {finding: cortisol_low,                       polarity: supports,    strength: 0.7}
+          - {finding: euvolaemia,                         polarity: supports,    strength: 0.4}
+          - {finding: endocrine_signs,                    polarity: supports,    strength: 0.5}
+          - {finding: thyroid_adrenal_normal,             polarity: contradicts, strength: 0.7}
+    # Ambiguous pairs used to build near-miss cases that stress the abstain gate.
+    near_miss_pairs:
+      - ["SIADH", "Hypovolaemic hyponatraemia"]   # indistinguishable without urine sodium
+
+  anaemia:
+    label: "Anaemia"
+    definition: "Reduced haemoglobin below age/sex reference range."
+    # Workup: MCV orients mechanism (micro/normo/macrocytic); reticulocyte count
+    # separates regenerative (loss/haemolysis) from aregenerative (production defect).
+    key_axes: [mcv, reticulocyte_count, iron_studies, b12_folate]
+    causes:
+      - name: "Iron-deficiency anaemia"
+        cui: "C0162316"  # UMLS: Iron deficiency anemia
+        links:
+          - {finding: mcv_low,                            polarity: supports,    strength: 0.8}  # microcytic
+          - {finding: ferritin_low,                       polarity: supports,    strength: 0.9}
+          - {finding: transferrin_saturation_low,         polarity: supports,    strength: 0.7}
+          - {finding: chronic_bleeding_history,           polarity: supports,    strength: 0.5}
+          - {finding: ferritin_high,                      polarity: contradicts, strength: 0.7}
+          - {finding: mcv_high,                           polarity: contradicts, strength: 0.8}
+      - name: "Anaemia of chronic disease / inflammation"
+        cui: "C0002873"  # UMLS: Anemia of chronic disease
+        links:
+          - {finding: ferritin_normal_high,               polarity: supports,    strength: 0.7}
+          - {finding: transferrin_saturation_low,         polarity: supports,    strength: 0.4}
+          - {finding: crp_high,                           polarity: supports,    strength: 0.6}
+          - {finding: known_inflammatory_disease,         polarity: supports,    strength: 0.6}
+          - {finding: ferritin_very_low,                  polarity: contradicts, strength: 0.7}
+          - {finding: non_inflammatory_context,           polarity: contradicts, strength: 0.4}
+      - name: "B12 / folate deficiency"
+        cui: "C2004521"  # UMLS: Vitamin B12 deficiency anemia
+        cuis_extra: ["C0016412"]  # UMLS: Folic Acid Deficiency
+        links:
+          - {finding: mcv_high,                           polarity: supports,    strength: 0.8}  # macrocytic
+          - {finding: b12_low,                            polarity: supports,    strength: 0.9}
+          - {finding: folate_low,                         polarity: supports,    strength: 0.8}
+          - {finding: neuro_signs_b12,                    polarity: supports,    strength: 0.5}
+          - {finding: nutritional_malabsorption,          polarity: supports,    strength: 0.4}
+          - {finding: mcv_low,                            polarity: contradicts, strength: 0.8}
+      - name: "Haemolytic anaemia"
+        cui: "C0002878"  # UMLS: Anemia, Hemolytic
+        links:
+          - {finding: reticulocyte_high,                  polarity: supports,    strength: 0.8}
+          - {finding: ldh_high,                           polarity: supports,    strength: 0.6}
+          - {finding: haptoglobin_low,                    polarity: supports,    strength: 0.7}
+          - {finding: bilirubin_indirect_high,            polarity: supports,    strength: 0.5}
+          - {finding: reticulocyte_low,                   polarity: contradicts, strength: 0.7}
+          - {finding: haptoglobin_normal,                 polarity: contradicts, strength: 0.5}
+      - name: "Acute blood loss"
+        cui: "C0154298"  # UMLS: Acute posthaemorrhagic anaemia
+        links:
+          - {finding: reticulocyte_high,                  polarity: supports,    strength: 0.6}
+          - {finding: hb_rapid_drop,                      polarity: supports,    strength: 0.7}
+          - {finding: bleeding_source,                    polarity: supports,    strength: 0.8}
+          - {finding: haemodynamic_instability,           polarity: supports,    strength: 0.5}
+          - {finding: stable_longstanding_anaemia,        polarity: contradicts, strength: 0.6}
+          - {finding: no_bleeding_source,                 polarity: contradicts, strength: 0.4}
+      - name: "Bone marrow failure / infiltration"
+        cui: "C0002874"  # UMLS: Aplastic Anemia
+        cuis_extra: ["C0302112"]  # UMLS: Myelophthisis
+        links:
+          - {finding: reticulocyte_low,                   polarity: supports,    strength: 0.7}
+          - {finding: other_lineage_cytopenias,           polarity: supports,    strength: 0.7}
+          - {finding: abnormal_smear,                     polarity: supports,    strength: 0.6}
+          - {finding: normal_other_lineages,              polarity: contradicts, strength: 0.6}
+          - {finding: reticulocyte_high,                  polarity: contradicts, strength: 0.6}
+    near_miss_pairs:
+      - ["Iron-deficiency anaemia", "Anaemia of chronic disease / inflammation"]  # coexist / overlap
+
+  dyspnea:
+    label: "Unexplained dyspnoea"
+    definition: "Shortness of breath without an immediately obvious cause; multi-system."
+    # Most cross-cutting presentation: arbitrate across organ systems (cardiac,
+    # pulmonary, vascular, haematological, metabolic). Highest-value case for the
+    # abstain/escalate gate — defer when evidence does not clearly discriminate.
+    key_axes: [bnp_ntprobnp, d_dimer, spirometry, chest_imaging, ecg, abg]
+    causes:
+      - name: "Heart failure"
+        cui: "C0018801"  # UMLS: Heart failure
+        links:
+          - {finding: bnp_high,                           polarity: supports,    strength: 0.8}
+          - {finding: orthopnoea,                         polarity: supports,    strength: 0.6}
+          - {finding: peripheral_oedema,                  polarity: supports,    strength: 0.5}
+          - {finding: pulmonary_congestion_imaging,       polarity: supports,    strength: 0.6}
+          - {finding: cardiac_history,                    polarity: supports,    strength: 0.5}
+          - {finding: bnp_normal,                         polarity: contradicts, strength: 0.7}
+          - {finding: no_congestion,                      polarity: contradicts, strength: 0.5}
+      - name: "Pulmonary embolism"
+        cui: "C0034065"  # UMLS: Pulmonary Embolism
+        links:
+          - {finding: d_dimer_high,                       polarity: supports,    strength: 0.5}  # with clinical probability
+          - {finding: risk_factor_vte,                    polarity: supports,    strength: 0.6}
+          - {finding: hypoxaemia,                         polarity: supports,    strength: 0.4}
+          - {finding: tachycardia,                        polarity: supports,    strength: 0.4}
+          - {finding: ct_angiography_positive,            polarity: supports,    strength: 0.9}
+          - {finding: d_dimer_normal,                     polarity: contradicts, strength: 0.8}  # with low probability
+          - {finding: alternative_cause_clear,            polarity: contradicts, strength: 0.6}
+      - name: "COPD / asthma exacerbation"
+        cui: "C0024117"  # UMLS: Chronic Obstructive Airway Disease
+        cuis_extra: ["C0004096"]  # UMLS: Asthma
+        links:
+          - {finding: obstructive_spirometry,             polarity: supports,    strength: 0.8}
+          - {finding: smoking_history,                    polarity: supports,    strength: 0.5}
+          - {finding: wheeze,                             polarity: supports,    strength: 0.5}
+          - {finding: chronic_exertional_dyspnoea,        polarity: supports,    strength: 0.4}
+          - {finding: normal_spirometry,                  polarity: contradicts, strength: 0.6}
+          - {finding: no_respiratory_context,             polarity: contradicts, strength: 0.4}
+      - name: "Pneumonia / infection"
+        cui: "C0032285"  # UMLS: Pneumonia
+        links:
+          - {finding: fever,                              polarity: supports,    strength: 0.6}
+          - {finding: consolidation_imaging,              polarity: supports,    strength: 0.8}
+          - {finding: crp_leukocytosis,                   polarity: supports,    strength: 0.6}
+          - {finding: productive_cough,                   polarity: supports,    strength: 0.5}
+          - {finding: clear_chest_imaging,                polarity: contradicts, strength: 0.6}
+          - {finding: no_infective_syndrome,              polarity: contradicts, strength: 0.5}
+      - name: "Anaemia (haematological cause)"
+        cui: "C0002871"  # UMLS: Anemia
+        links:
+          - {finding: haemoglobin_low,                    polarity: supports,    strength: 0.7}
+          - {finding: pallor_fatigue,                     polarity: supports,    strength: 0.4}
+          - {finding: exertional_dyspnoea_no_cardiopulm,  polarity: supports,    strength: 0.4}
+          - {finding: haemoglobin_normal,                 polarity: contradicts, strength: 0.7}
+      - name: "Metabolic (acidosis, etc.)"
+        cui: "C0220981"  # UMLS: Metabolic acidosis
+        links:
+          - {finding: abg_acidosis,                       polarity: supports,    strength: 0.7}
+          - {finding: metabolic_context,                  polarity: supports,    strength: 0.5}  # diabetes, renal failure
+          - {finding: tachypnoea_no_cardiopulm,           polarity: supports,    strength: 0.5}
+          - {finding: abg_normal,                         polarity: contradicts, strength: 0.7}
+          - {finding: no_metabolic_disorder,              polarity: contradicts, strength: 0.5}
+    near_miss_pairs:
+      - ["Heart failure", "Pulmonary embolism"]   # both acute dyspnoea; BNP/D-dimer discriminate
