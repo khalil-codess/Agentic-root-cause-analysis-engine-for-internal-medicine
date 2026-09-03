@@ -94,11 +94,22 @@ def test_overlapping_spans_collapse_into_one_placeholder():
 
 def test_redaction_is_applied_right_to_left():
     """Replacing left to right shifts every later offset; a regression here
-    corrupts the tail of every multi-span text."""
+    corrupts the tail of every multi-span text.
+
+    This is a property of `redact()`'s mechanics, not of whichever engine found
+    the spans -- so it is tested directly against hand-built findings rather
+    than through `deidentify_text()`. Going through the live pipeline would make
+    the test's outcome depend on which engine happens to be installed: `scan()`
+    prefers Presidio whenever it is available regardless of `allow_regex`, and
+    Presidio's real NER may not draw the exact same span boundaries as the
+    regex fallback this test used to rely on implicitly.
+    """
     text = "a@b.com and c@d.com"
-    redacted, findings = deidentify_text(text, allow_regex=True)
-    assert len(findings) == 2
-    assert redacted == "[EMAIL_ADDRESS] and [EMAIL_ADDRESS]"
+    findings = [
+        PHIFinding("EMAIL_ADDRESS", 0, 7, "a@b.com", 0.9),
+        PHIFinding("EMAIL_ADDRESS", 12, 19, "c@d.com", 0.9),
+    ]
+    assert redact(text, findings) == "[EMAIL_ADDRESS] and [EMAIL_ADDRESS]"
 
 
 def test_redaction_of_nothing_returns_the_text_unchanged():

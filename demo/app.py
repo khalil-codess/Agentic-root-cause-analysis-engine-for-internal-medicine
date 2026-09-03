@@ -212,6 +212,100 @@ def render_comparison(case: PatientCase) -> None:
                 st.info("no hypothesis")
 
 
+def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
+    """Live OSCE-style chat: the engine asks, a simulated patient answers, until
+    the engine commits or the turn budget runs out.
+
+    Mirrors `eval/agentclinic_adapter.consult()` exactly (same opening_case,
+    next_question, PatientActor, same hpi-update string, same stopping rule) so
+    behaviour here matches the tested consultation protocol -- the loop is
+    inlined rather than calling consult() as a black box only so each turn can
+    render to the page as it happens instead of appearing all at once at the end.
+    """
+    from eval.agentclinic_adapter import PatientActor, next_question, opening_case
+    from rca.pipeline import run_rca
+
+    actor = PatientActor(full_case)
+    known = opening_case(full_case)
+
+    st.chat_message("user", avatar="\U0001f9d1").write(
+        f"**Presenting complaint:** {known.hpi or '(none stated)'}"
+    )
+    st.caption(
+        "The engine sees only this opening line and the demographics below -- "
+        "labs and the rest of the history are withheld until it asks."
+    )
+
+    with st.chat_message("assistant", avatar="\U0001fa7a"):
+        with st.spinner("Reviewing the presenting complaint..."):
+            differential = run_rca(known)
+    opening_top = differential.top.cause if differential.top else None
+    opening_confidence = (differential.top.calibrated_confidence or 0.0) if differential.top else 0.0
+
+    turns = 0
+    while differential.abstained and turns < max_turns:
+        question = next_question(differential)
+        if question is None:
+            break
+        st.chat_message("assistant", avatar="\U0001fa7a").write(
+            f"**Question {turns + 1}:** {question}"
+        )
+        with st.chat_message("user", avatar="\U0001f9d1"):
+            with st.spinner("Patient is answering..."):
+                answer = actor.answer(question)
+            st.write(answer)
+        turns += 1
+
+        known = known.model_copy(
+            update={
+                "case_id": f"{full_case.case_id}_turn{turns}",
+                "hpi": f"{known.hpi}\nDoctor asked: {question}\nPatient: {answer}",
+            }
+        )
+        with st.chat_message("assistant", avatar="\U0001fa7a"):
+            with st.spinner("Re-evaluating with the new information..."):
+                differential = run_rca(known)
+
+    converged = not differential.abstained
+    with st.chat_message("assistant", avatar="\U0001fa7a"):
+        if converged:
+            top = differential.top.cause if differential.top else "?"
+            st.write(f"**I'm confident enough to commit: {top}.**")
+        else:
+            st.write(
+                f"**I still can't commit after {turns} question(s).** "
+                f"{differential.escalation_reason or 'Escalating to the clinician.'}"
+            )
+
+    st.divider()
+    cols = st.columns(3)
+    cols[0].metric("Questions asked", turns)
+    cols[1].metric(
+        "Initial impression",
+        opening_top or "No hypothesis yet",
+        (
+            f"{opening_confidence:.0%} confidence"
+            if opening_top
+            else "opening complaint alone wasn't enough to ground one"
+        ),
+    )
+    final_top = differential.top.cause if differential.top else "(none)"
+    final_confidence = (differential.top.calibrated_confidence or 0.0) if differential.top else 0.0
+    cols[2].metric(
+        "Final impression",
+        final_top,
+        f"{final_confidence:.0%} confidence  ({'converged' if converged else 'deferred'})",
+    )
+
+    st.subheader("Final differential (full detail)")
+    render_differential(differential)
+    if full_case.gold_root_cause:
+        hit = final_top == full_case.gold_root_cause
+        (st.success if hit else st.error)(
+            f"Top-1 vs reference: {'HIT' if hit else 'MISS'} ({final_top} vs {full_case.gold_root_cause})"
+        )
+
+
 # --------------------------------------------------------------------------- #
 # Case sources                                                                 #
 # --------------------------------------------------------------------------- #
@@ -293,6 +387,19 @@ model_badge()
 st.divider()
 
 with st.sidebar:
+    st.header("Mode")
+    mode = st.radio(
+        "Interaction",
+        ["Static analysis", "Sequential consultation (chat)"],
+        help=(
+            "Static: hand the engine the whole case at once. Sequential: the "
+            "engine sees only the presenting complaint and must ask for what it "
+            "needs -- an OSCE-style consultation (see docs/architecture.md §4.12)."
+        ),
+    )
+    is_chat_mode = mode.startswith("Sequential")
+
+    st.divider()
     st.header("Case")
     library = load_case_library()
     source = st.radio("Source", [*library.keys(), "Custom case"])
@@ -310,11 +417,20 @@ with st.sidebar:
             selected_path = paths[names.index(chosen)]
 
     st.divider()
-    compare = st.checkbox(
-        "Also run the two baselines (single_prompt, retrieval_only)",
-        help="The brief's required comparison. Roughly triples the wait.",
-    )
-    run_clicked = st.button("Run analysis", type="primary", width="stretch")
+    if is_chat_mode:
+        max_turns = st.slider(
+            "Max questions before escalating", min_value=1, max_value=6, value=3,
+            help="Each question costs one more model call for the doctor and one for the patient.",
+        )
+        compare = False
+        run_clicked = st.button("Start consultation", type="primary", width="stretch")
+    else:
+        compare = st.checkbox(
+            "Also run the two baselines (single_prompt, retrieval_only)",
+            help="The brief's required comparison. Roughly triples the wait.",
+        )
+        max_turns = None
+        run_clicked = st.button("Run analysis", type="primary", width="stretch")
 
 if source == "Custom case":
     st.subheader("Build a custom case")
@@ -332,6 +448,13 @@ if case is not None:
 if run_clicked:
     if case is None:
         st.warning("Select or build a case first.")
+    elif is_chat_mode:
+        st.divider()
+        st.subheader("Consultation")
+        try:
+            render_consultation_chat(case, max_turns)
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Consultation failed: {type(exc).__name__}: {exc}")
     else:
         from rca.pipeline import run_rca
 

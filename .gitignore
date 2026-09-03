@@ -36,3 +36,7 @@ outputs/
 *.log
 .pytest_cache/
 .ruff_cache/
+
+
+# Local Claude Code tooling config (session/machine-specific, not part of the deliverable)
+.claude/
