@@ -39,7 +39,7 @@
 
 @section
 # Le moteur
-## Le périmètre, la difficulté réelle, et l'architecture
+## Le périmètre, la difficulté réelle, et les décisions qui le distinguent
 
 ---
 
@@ -75,6 +75,23 @@
 
 ---
 
+# Ce qui a été construit
+
+## Six briques, chacune testée isolément
+
+| Brique | Contenu |
+|---|---|
+| Agent LangGraph | 7 nœuds, état checkpointé, boucle de raffinement bornée |
+| Base de connaissances | 1 645 passages indexés, recherche hybride BGE-M3 + Qdrant |
+| Ontologie causale | 109 nœuds, 118 arêtes, 17 concepts UMLS validés par le clinicien |
+| Calibration | Conforme par présentation, confiance verbalisée, 4 règles d'abstention |
+| Évaluation | 3 runners, corpus construit et déidentifié, rubrique clinicien à 6 critères |
+| Démonstration | Application branchée sur le pipeline réel, rien de précalculé |
+
+> **9 500 lignes** de code, **3 700 lignes** de tests, **274 tests** hors-ligne en 23 secondes, sans clé API.
+
+---
+
 # Ce qui distingue ce moteur
 
 ## La citation n'est pas une option
@@ -84,6 +101,31 @@
 - La citation est **réécrite depuis le passage réel** — le modèle ne peut pas l'inventer
 
 > La baseline `single_prompt` produit un diagnostic **sans une seule citation vérifiable**.
+
+---
+
+# Quatre décisions de conception
+
+## À chaque fois, le choix évident a été mesuré, puis écarté
+
+| Le choix évident | Pourquoi il échoue | Ce que fait le moteur |
+|---|---|---|
+| Noisy-OR pour combiner les preuves | Sature trop vite : trois preuves à 0,85 donnent 0,997 et le classement s'aplatit | Somme saturante multiplicative — 0,56, le rang discrimine à nouveau |
+| Élaguer les causes réfutées | « On a envisagé X, voici pourquoi on l'écarte » est un livrable, pas un déchet | Conservées, score 0, en bas de liste |
+| Se fier aux bornes de laboratoire | Une osmolalité urinaire à 420 est « normale » — et c'est le critère du SIADH | Seuils contextuels ; sans eux, aucun labo ne rejoignait l'ontologie |
+| Faire confiance à la confiance du modèle | Notoirement sur-estimée, et non traçable | Mélangée à 0,35, jamais substituée |
+
+---
+
+# Savoir se taire
+
+## La partie sécurité
+
+- **Quatre règles d'abstention**, seuils ajustés sur données puis vérifiés hors échantillon
+- Prédiction conforme **par présentation** — refuse celle sur laquelle elle n'est pas calibrée
+- Une cause sans preuve ancrée **ne peut pas** être remontée par la confiance du modèle
+
+> Corriger une hyponatrémie trop vite provoque une lésion cérébrale irréversible. Ici, s'abstenir vaut mieux que se tromper.
 
 ---
 
@@ -118,34 +160,6 @@
   - Wikipedia — SIADH, *Diagnosis*
 
 > Score de preuves **0,78**, confiance annoncée **0,44**. L'écart est voulu : une chaîne courte ne doit pas produire une confiance haute.
-
----
-
-# Savoir se taire
-
-## La partie sécurité
-
-- **Quatre règles d'abstention**, seuils ajustés sur données puis vérifiés hors échantillon
-- Prédiction conforme **par présentation** — refuse celle sur laquelle elle n'est pas calibrée
-- Une cause sans preuve ancrée **ne peut pas** être remontée par la confiance du modèle
-
-> Corriger une hyponatrémie trop vite provoque une lésion cérébrale irréversible. Ici, s'abstenir vaut mieux que se tromper.
-
----
-
-# La consultation séquentielle
-
-## Le moteur sait-il quoi demander ?
-
-- Le patient n'ouvre qu'avec sa plainte — **les résultats biologiques sont cachés**
-- Le moteur pose la question qui lèverait son incertitude, puis réévalue
-
-| Avant correctif | Après correctif |
-|---|---|
-| 4 tours sur une question inrépondable par un patient | 1 question |
-| Aucun diagnostic | **SIADH** — la cause de référence |
-
-> C'est ce que l'évaluation statique ne peut pas voir : savoir quoi demander, et savoir s'arrêter.
 
 ---
 
@@ -211,3 +225,16 @@
 - **Pas de session de revue clinicien** — donc 2 des 4 critères du brief restent sans donnée
 
 > L'instrument de revue est prêt : critères ancrés, formulaires générés, mesure d'accord. Il manque la séance, pas l'outil.
+
+---
+
+# Ce que ce travail établit
+
+## Le livrable n'est pas un score
+
+- Un moteur qui **refuse d'affirmer sans source**, et qui le prouve en rejetant ses propres sorties non ancrées
+- Une évaluation qui **refuse de surestimer ses résultats** — l'alerte de sous-puissance est imprimée par le code, pas par moi
+- Six défauts trouvés par **exécution réelle**, aucun ne levant d'erreur, chacun corrigé et documenté
+- Ce qui manque est **nommé et instrumenté**, pas laissé à découvrir
+
+> Un système qui dit ce qu'il sait, ce qu'il ignore, et sur quoi il se fonde.
