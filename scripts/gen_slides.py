@@ -455,7 +455,10 @@ def draw_content_slide(c: canvas_mod.Canvas, slide: dict, number: int, total: in
             if kind in ("bullet", "sub"):
                 c.setFillColor(TEAL if kind == "bullet" else MUTED)
                 size = 1.8 * mm if kind == "bullet" else 1.3 * mm
-                c.circle(MARGIN_X + indent + size / 2, y + h - 4.3 * mm, size / 2, stroke=0, fill=1)
+                # Derived from the line's leading, not a constant: the sub-bullet
+                # sets tighter, so a fixed offset drops its marker below the text.
+                drop = (SUB if kind == "sub" else BODY).leading * 0.62
+                c.circle(MARGIN_X + indent + size / 2, y + h - drop, size / 2, stroke=0, fill=1)
                 payload.drawOn(c, MARGIN_X + indent + 7 * mm, y)
             else:
                 payload.drawOn(c, MARGIN_X + indent, y)

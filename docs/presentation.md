@@ -39,7 +39,7 @@
 
 @section
 # Le moteur
-## Périmètre, architecture, et le principe qui le distingue
+## Le périmètre, la difficulté réelle, et l'architecture
 
 ---
 
@@ -48,10 +48,22 @@
 ## Trois présentations, arrêtées avec le clinicien
 
 - **Hyponatrémie** · **Anémie** · **Dyspnée inexpliquée**
-- 17 causes racines, résolues en concepts UMLS
-- 101 liens *signe clinique vers cause*, pondérés et curés à la main
+- Elles partagent un trait : le discriminant décisif est un **résultat de laboratoire**, pas un symptôme
+- 17 causes racines résolues en concepts UMLS, 101 liens *signe vers cause* pondérés à la main
 
 > Profondeur avant largeur : élargir sans clinicien donnerait des poids qui ne veulent rien dire.
+
+---
+
+# La difficulté réelle
+
+## Lister des causes est facile ; séparer les voisines ne l'est pas
+
+- SIADH et hyponatrémie hypovolémique donnent **le même tableau** : sodium bas, patient sans œdème
+- Le discriminant est le **sodium urinaire** — bas si le rein retient le sel, haut sinon
+- L'ontologie encode ces paires explicitement, et l'évaluation les utilise comme **négatifs difficiles**
+
+> Proposer « SIADH » sans avoir regardé le sodium urinaire, c'est deviner, pas raisonner.
 
 ---
 
@@ -69,9 +81,43 @@
 
 - Toute affirmation doit pointer un passage réellement récupéré
 - Une preuve non traçable est **supprimée**
-- La citation est **réécrite depuis le passage réel**, jamais reprise du modèle
+- La citation est **réécrite depuis le passage réel** — le modèle ne peut pas l'inventer
 
 > La baseline `single_prompt` produit un diagnostic **sans une seule citation vérifiable**.
+
+---
+
+@section
+# Ce que ça donne
+## Un cas réel, de l'entrée à la décision
+
+---
+
+# Le cas
+
+## Ce que le moteur reçoit
+
+- Femme de 68 ans — trois semaines de nausées, léthargie, confusion intermittente
+- Examen : **cliniquement euvolémique**, pas d'œdème, pas d'hypotension orthostatique
+- Antécédent : **cancer bronchique à petites cellules**, diagnostiqué il y a 4 mois
+- Biologie : sodium **122**, osmolalité sanguine **258**, osmolalité urinaire **420**, sodium urinaire **55**
+
+> Le sodium urinaire à 55 écarte l'hypovolémie ; l'urine concentrée alors que le sang est dilué est le critère du SIADH.
+
+---
+
+# Ce que le moteur produit
+
+## Extrait d'un run réel — décision : s'engager sur SIADH
+
+- **0,95** — euvolémie avec hyponatrémie hypotonique et urine inappropriément concentrée
+  - StatPearls — SIADH, *Differential Diagnosis*
+- **0,90** — antécédent de cancer à petites cellules, cause paranéoplasique classique
+  - StatPearls — SIADH, *Evaluation*
+- **0,85** — cortisol et TSH normaux : insuffisance surrénale et hypothyroïdie écartées
+  - Wikipedia — SIADH, *Diagnosis*
+
+> Score de preuves **0,78**, confiance annoncée **0,44**. L'écart est voulu : une chaîne courte ne doit pas produire une confiance haute.
 
 ---
 
@@ -79,23 +125,27 @@
 
 ## La partie sécurité
 
-- **Quatre règles d'abstention**, seuils ajustés sur données
+- **Quatre règles d'abstention**, seuils ajustés sur données puis vérifiés hors échantillon
 - Prédiction conforme **par présentation** — refuse celle sur laquelle elle n'est pas calibrée
-- Confiance verbalisée **mélangée** au score de preuves, jamais substituée
 - Une cause sans preuve ancrée **ne peut pas** être remontée par la confiance du modèle
+
+> Corriger une hyponatrémie trop vite provoque une lésion cérébrale irréversible. Ici, s'abstenir vaut mieux que se tromper.
 
 ---
 
-# La démo
+# La consultation séquentielle
 
-## Tout est calculé en direct
+## Le moteur sait-il quoi demander ?
 
-- **Analyse statique** — le dossier complet, avec la chaîne de preuves et la trace
-- **Chat interactif** — vous interrogez le patient, le moteur suit
-- **Consultation automatique** — le moteur mène seul l'interrogatoire
-- **Comparaison aux baselines** — les trois approches côte à côte
+- Le patient n'ouvre qu'avec sa plainte — **les résultats biologiques sont cachés**
+- Le moteur pose la question qui lèverait son incertitude, puis réévalue
 
-> Rien n'est précalculé : vrai agent, vraie base de connaissances, vrai modèle.
+| Avant correctif | Après correctif |
+|---|---|
+| 4 tours sur une question inrépondable par un patient | 1 question |
+| Aucun diagnostic | **SIADH** — la cause de référence |
+
+> C'est ce que l'évaluation statique ne peut pas voir : savoir quoi demander, et savoir s'arrêter.
 
 ---
 
@@ -110,8 +160,8 @@
 ## Le protocole compte plus que le chiffre
 
 - **12 case reports publiés**, en accès ouvert, jamais vus par le moteur
+- Deux baselines imposées : **`single_prompt`** — le modèle seul, sans base ; **`retrieval_only`** — la base, sans agent
 - Split **conscient des doublons** ; seuils ajustés sur la calibration **seule**
-- Deux baselines imposées : sans ancrage, et sans agent
 - Mesures : top-k, ECE, Brier, courbe couverture-risque
 
 > Le harness estampille lui-même chaque rapport : modèle utilisé, et alerte si l'échantillon est trop petit.
