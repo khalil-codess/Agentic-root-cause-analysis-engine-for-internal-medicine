@@ -6,9 +6,15 @@
 
 ---
 
+@section
 # Le problème
+## Pourquoi un différentiel produit par un LLM ne peut pas être utilisé en clinique
 
-## Trois défauts rendent un différentiel produit par un LLM inutilisable en clinique
+---
+
+# Trois défauts, pas un seul
+
+## Ils ne se corrigent pas en améliorant le modèle
 
 - **D'où vient cette affirmation ?** — aucune source vérifiable
 - **À quel point y croit-il ?** — un rang n'est pas une confiance
@@ -31,6 +37,12 @@
 
 ---
 
+@section
+# Le moteur
+## Périmètre, architecture, et le principe qui le distingue
+
+---
+
 # Le périmètre
 
 ## Trois présentations, arrêtées avec le clinicien
@@ -43,20 +55,15 @@
 
 ---
 
-# Comment ça marche
+# Le trajet d'un cas
 
-## Le trajet d'un cas dans le moteur
+## Sept étapes, état conservé — la chaîne de raisonnement se relit de bout en bout
 
-- Le dossier patient entre — les hypothèses sont **bornées par l'ontologie**
-- Pour chaque hypothèse, le moteur **cherche ses preuves** dans la base
-- Il **pèse** ce qui soutient et ce qui contredit
-- Il classe, calibre, puis décide : **s'engager ou escalader**
-
-> Sept étapes, état conservé à chaque passage — la chaîne de raisonnement est relisible de bout en bout.
+@diagram pipeline
 
 ---
 
-# Ce qui rend ce moteur différent
+# Ce qui distingue ce moteur
 
 ## La citation n'est pas une option
 
@@ -64,7 +71,7 @@
 - Une preuve non traçable est **supprimée**
 - La citation est **réécrite depuis le passage réel**, jamais reprise du modèle
 
-> La baseline `single_prompt` produit un diagnostic **sans une seule citation vérifiable**. C'est le cœur de l'écart.
+> La baseline `single_prompt` produit un diagnostic **sans une seule citation vérifiable**.
 
 ---
 
@@ -92,6 +99,12 @@
 
 ---
 
+@section
+# Les résultats
+## Le protocole, les chiffres, et ce qu'ils permettent de conclure
+
+---
+
 # Comment c'est évalué
 
 ## Le protocole compte plus que le chiffre
@@ -109,14 +122,9 @@
 
 ## 12 cas — 5 en calibration, 7 en test
 
-| Métrique | RCA | single_prompt | retrieval_only |
-|---|---|---|---|
-| Top-1 accuracy | 1,000 | 1,000 | 0,857 |
-| ECE | 0,634 | 0,597 | 0,587 |
-| Couverture (répond) | 1,000 | 0,571 | 0,429 |
-| Lift d'abstention | 0,000 | 0,000 | +0,250 |
+@chart results
 
-- Les trois approches ont tourné **sans une seule exception**
+> Les précisions sont au coude à coude, les couvertures non. Comparer les premières sans les secondes n'a pas de sens.
 
 ---
 
@@ -124,11 +132,9 @@
 
 ## Et ce qu'ils ne disent pas
 
-- **Ils n'établissent aucune supériorité.** À 7 cas, un seul cas déplace le top-1 de 14 points
+- **Ils n'établissent aucune supériorité** — à 7 cas, un seul cas déplace le top-1 de 14 points
 - **L'ECE élevé n'est pas une erreur de diagnostic** — c'est une sous-confiance assumée par conception
-- **Ils valident la plomberie** — trois approches, 12 cas jamais vus, zéro exception
-
-> Comparer des précisions à couvertures différentes n'a pas de sens : 100 % contre 57 %.
+- **Ils valident la plomberie** — trois approches, 12 cas jamais vus, **zéro exception**
 
 ---
 
