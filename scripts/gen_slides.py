@@ -259,23 +259,89 @@ def draw_pipeline(c: canvas_mod.Canvas, top: float) -> float:
     return loop_y - 9 * mm
 
 
-CHART = {
-    "title": "Top-1 accuracy",
-    "second": "Couverture (le système répond)",
-    "series": [("RCA", 1.000, 1.000), ("single_prompt", 1.000, 0.571), ("retrieval_only", 0.857, 0.429)],
+PHASES = [
+    ("S1-2", "Fondations", ["Périmètre signé clinicien", "Ontologie + base indexée"]),
+    ("S3-4", "Agent et données", ["7 nœuds LangGraph", "Audits, corpus, déidentification"]),
+    ("S5-6", "Calibration", ["Score borné, conforme", "Porte d'abstention"]),
+    ("S7-8", "Évaluation", ["3 runners, métriques", "Rapport et démonstration"]),
+]
+
+
+def draw_timeline(c: canvas_mod.Canvas, top: float) -> float:
+    """The eight weeks as four phases. Grouping beats a week-by-week strip: the
+    phases are what the work actually divided into, and eight labels do not read."""
+    n = len(PHASES)
+    gap = 6 * mm
+    bw = (WIDTH - gap * (n - 1)) / n
+    bh = 30 * mm
+    y = top - bh - 8 * mm
+
+    c.setStrokeColor(RULE)
+    c.setLineWidth(1.1)
+    c.line(MARGIN_X, y + bh + 4 * mm, MARGIN_X + WIDTH, y + bh + 4 * mm)
+
+    for idx, (weeks, title, detail) in enumerate(PHASES):
+        x = MARGIN_X + idx * (bw + gap)
+        cx = x + bw / 2
+
+        c.setFillColor(TEAL)
+        c.circle(cx, y + bh + 4 * mm, 1.9 * mm, stroke=0, fill=1)
+
+        c.setFillColor(TEAL_PALE)
+        c.setStrokeColor(RULE)
+        c.setLineWidth(0.8)
+        c.roundRect(x, y, bw, bh, 2.4 * mm, stroke=1, fill=1)
+
+        c.setFillColor(TEAL)
+        c.setFont(FONT["Body-Bold"], 10)
+        c.drawCentredString(cx, y + bh - 7.5 * mm, weeks)
+        c.setFillColor(TEAL_DEEP)
+        c.setFont(FONT["Display"], 12)
+        c.drawCentredString(cx, y + bh - 14 * mm, title)
+        c.setFillColor(MUTED)
+        c.setFont(FONT["Body"], 8.6)
+        for k, part in enumerate(detail):
+            c.drawCentredString(cx, y + bh - 20 * mm - k * 4 * mm, part)
+
+    return y - 4 * mm
+
+
+CHARTS = {
+    # Two panels per chart: the pairing is the argument. Accuracy beside coverage
+    # shows they cannot be read apart; ECE beside Brier shows the miscalibration is
+    # shared across runners rather than particular to the engine.
+    "results": {
+        "left": "Top-1 accuracy",
+        "right": "Couverture (le système répond)",
+        "note": "",
+        "series": [("RCA", 1.000, 1.000), ("single_prompt", 1.000, 0.571), ("retrieval_only", 0.857, 0.429)],
+    },
+    "calibration": {
+        "left": "ECE — erreur de calibration",
+        "right": "Brier",
+        "note": "plus bas = meilleur",
+        "series": [("RCA", 0.634, 0.419), ("single_prompt", 0.597, 0.376), ("retrieval_only", 0.587, 0.470)],
+    },
 }
 
 
-def draw_results_chart(c: canvas_mod.Canvas, top: float) -> float:
-    """Two grouped bars per runner. The point is visual: the accuracies are level
-    while the coverages are not, so comparing the accuracies alone means nothing."""
+def draw_results_chart(c: canvas_mod.Canvas, top: float, name: str = "results") -> float:
+    """Two panels of bars per runner. The point is visual: on `results` the
+    accuracies are level while the coverages are not, so comparing the accuracies
+    alone means nothing."""
+    spec = CHARTS[name]
     col_w = WIDTH / 2 - 8 * mm
     bar_h = 7.5 * mm
     row_h = 20 * mm
     label_w = 34 * mm
 
+    if spec["note"]:
+        c.setFillColor(MUTED)
+        c.setFont(FONT["Body-Italic"], 10)
+        c.drawRightString(MARGIN_X + WIDTH, top - 4 * mm, spec["note"])
+
     for col, (heading, value_index, colour) in enumerate(
-        [(CHART["title"], 1, TEAL), (CHART["second"], 2, AMBER)]
+        [(spec["left"], 1, TEAL), (spec["right"], 2, AMBER)]
     ):
         x0 = MARGIN_X + col * (col_w + 16 * mm)
         c.setFillColor(TEAL_DEEP)
@@ -284,7 +350,7 @@ def draw_results_chart(c: canvas_mod.Canvas, top: float) -> float:
 
         track_x = x0 + label_w
         track_w = col_w - label_w
-        for row, entry in enumerate(CHART["series"]):
+        for row, entry in enumerate(spec["series"]):
             name = entry[0]
             value = entry[value_index]
             y = top - 12 * mm - row * row_h
@@ -302,7 +368,7 @@ def draw_results_chart(c: canvas_mod.Canvas, top: float) -> float:
             c.setFont(FONT["Body-Bold"], 9.5)
             c.drawRightString(track_x + track_w * value - 2 * mm, y + 2.1 * mm, f"{value:.3f}".replace(".", ","))
 
-    return top - 12 * mm - len(CHART["series"]) * row_h - 4 * mm
+    return top - 12 * mm - len(spec["series"]) * row_h - 4 * mm
 
 
 # --------------------------------------------------------------------------- #
@@ -364,7 +430,7 @@ def _measure(c: canvas_mod.Canvas, blocks: list[tuple[str, object]]) -> list[tup
     items = []
     for kind, payload in blocks:
         if kind == "diagram":
-            items.append((kind, payload, 48 * mm))
+            items.append((kind, payload, 46 * mm if payload == "timeline" else 48 * mm))
         elif kind == "chart":
             items.append((kind, payload, 74 * mm))
         elif kind == "table":
@@ -434,10 +500,10 @@ def draw_content_slide(c: canvas_mod.Canvas, slide: dict, number: int, total: in
 
     for kind, payload, h in items:
         if kind == "diagram":
-            y = draw_pipeline(c, y)
+            y = draw_timeline(c, y) if payload == "timeline" else draw_pipeline(c, y)
             continue
         if kind == "chart":
-            y = draw_results_chart(c, y)
+            y = draw_results_chart(c, y, payload or "results")
             continue
         if kind == "table":
             y -= h

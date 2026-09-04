@@ -75,6 +75,55 @@
 
 ---
 
+# Les fondations
+
+## Construire ce sur quoi le moteur raisonne
+
+- **Base de connaissances** — MSD/Merck écartés pour copyright ; StatPearls et Wikipedia, substitution validée par l'encadrant. Découpage en passages **citables**, chacun gardant sa source et sa section
+- **Recherche hybride** — BGE-M3 dense 1024-d **et** lexical sparse, fusionnés : le dense trouve les reformulations, le sparse retrouve les termes exacts
+- **Ontologie causale** — construite depuis un fichier co-curé, 17 causes résolues en concepts UMLS via l'API UTS, **validées une à une par le clinicien**
+
+> Sans passages citables, la contrainte de citation n'aurait rien à quoi s'ancrer. La base est le socle de tout le reste.
+
+---
+
+# Les données : auditer avant d'utiliser
+
+## Les deux jeux imposés ont été mesurés, et les mesures ont changé la conception
+
+| Jeu | Ce que l'audit a montré | Décision |
+|---|---|---|
+| DDXPlus | 1 025 602 cas, mais **zéro valeur biologique**. Dyspnée 5 causes sur 6 ; hyponatrémie 0 % | Restreint à la dyspnée — 300 cas équilibrés |
+| AgentClinic | 107 scénarios MedQA, **2 dans le périmètre** | Le **protocole** adopté, pas le jeu de cas |
+
+> L'hyponatrémie se *définit* par un résultat de laboratoire. Émettre des cas sans biologie aurait empoisonné le set de calibration.
+
+---
+
+# Fabriquer un corpus utilisable
+
+## Trois chantiers, chacun avec son garde-fou
+
+- **Vignettes synthétiques** — fabrique à trois passes : génération seedée sur l'ontologie, **auto-critique aveugle** à l'étiquette, puis hard negatives tirés des paires near-miss
+- **Case reports PMC** — étiquette confirmée par **deux signaux indépendants**, extraction interdite de nommer le diagnostic
+- **Déidentification PHI** — Presidio quand il est disponible ; le module **refuse de tourner** plutôt que de rendre un texte faussement propre
+
+> Circularité assumée : une vignette générée *depuis* l'ontologie ne peut pas valider un raisonnement *avec* elle. Couverture et stress uniquement — jamais les métriques principales.
+
+---
+
+# La fuite que personne n'aurait vue
+
+## 188 des 300 cas DDXPlus étaient des quasi-doublons
+
+- Un split naïf laissait **69 paires à cheval** entre calibration et test
+- Les seuils ajustés d'un côté étaient évalués sur **les copies** de l'autre
+- Toutes les métriques en sortaient gonflées, **sans qu'aucune erreur ne le signale**
+
+> Le split se fait désormais par composantes connexes du graphe de similarité, donc transitif. **Fuites : 69 → 0.** Taille effective : 211 groupes, pas 300.
+
+---
+
 # Ce qui a été construit
 
 ## Six briques, chacune testée isolément
@@ -192,6 +241,28 @@
 
 ---
 
+# La calibration
+
+## Les trois approches annoncent des confiances également imparfaites
+
+@chart calibration
+
+> Ce n'est pas de la sur-confiance mais de la **sous-confiance** : la masse réservée empêche délibérément une hypothèse unique de monter haut quand sa chaîne de preuves est courte.
+
+---
+
+# L'autre moitié de l'évaluation
+
+## Deux des quatre critères du brief demandent un jugement clinicien
+
+- **Justesse de l'abstention** — non pas « le moteur avait-il raison » mais « déférer était-il le bon geste, **au vu des preuves dont il disposait** »
+- **Qualité de l'explication** — six critères ancrés, avec des descripteurs explicites aux niveaux 1, 3 et 5
+- Accord entre relecteurs mesuré par **kappa de Cohen pondéré** : un écart d'un point n'est pas le même échec qu'un écart de quatre
+
+> L'abstention est un **verdict à quatre valeurs**, pas une note : un score de Likert noierait la seule case qui compte — s'être engagé à tort.
+
+---
+
 # Ce que ces chiffres disent
 
 ## Et ce qu'ils ne disent pas
@@ -225,6 +296,16 @@
 - **Pas de session de revue clinicien** — donc 2 des 4 critères du brief restent sans donnée
 
 > L'instrument de revue est prêt : critères ancrés, formulaires générés, mesure d'accord. Il manque la séance, pas l'outil.
+
+---
+
+# Huit semaines
+
+## Comment le travail s'est ordonné
+
+@diagram timeline
+
+> Contrainte assumée : sans crédit API, tout ce qui ne dépendait pas d'un modèle a été écrit et testé d'abord. Une seule salve sur un pipeline complet, jamais sur un pipeline inachevé.
 
 ---
 
