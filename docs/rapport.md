@@ -1,6 +1,6 @@
 # Moteur d'analyse de cause racine assisté par IA pour la médecine interne
 
-**Projet 1 — Healthcare · DeepShift AI · Stage d'été 2026**
+**Projet 1 — Healthcare · DeepShift AI · Stage d'été 2026**  
 Mohamed Khalil Kouki · INSAT
 
 ---

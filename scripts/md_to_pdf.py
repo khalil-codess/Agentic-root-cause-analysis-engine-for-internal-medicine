@@ -36,9 +36,15 @@ ROW_ALT = colors.HexColor("#f1f5f9")
 GRID = colors.HexColor("#cbd5e1")
 
 
+# Stands in for a hard line break until after escaping, which would otherwise turn
+# a literal <br/> into visible markup.
+BREAK = "\x00BR\x00"
+
+
 def _inline(text: str) -> str:
     """Convert inline markdown to reportlab mini-HTML (after escaping)."""
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace(BREAK, "<br/>")
     text = re.sub(r"`([^`]+)`", r"<font face='Courier'>\1</font>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     # Bold is consumed first, so any asterisk pair left is emphasis. Without this
@@ -159,25 +165,38 @@ def convert(md_path: Path, pdf_path: Path) -> None:
             story.append(Spacer(1, 6))
             continue
 
-        def gather(first: str, start: int) -> tuple[str, int]:
-            """Fold a block's continuation lines into it (see `_starts_new_block`)."""
-            parts = [first]
+        def gather(first: str, first_raw: str, start: int) -> tuple[str, int]:
+            """Fold a block's continuation lines into it (see `_starts_new_block`).
+
+            A line ending in two or more spaces keeps its break, per markdown's hard
+            line break. Title blocks rely on it: without it the author line is run
+            onto the end of the subtitle above it.
+            """
+            texts = [first]
+            raws = [first_raw]
             j = start
             while j < n and not _starts_new_block(lines[j], lines[j + 1] if j + 1 < n else None):
-                parts.append(lines[j].strip())
+                texts.append(lines[j].strip())
+                raws.append(lines[j])
                 j += 1
-            return " ".join(parts), j
+
+            last = len(texts) - 1
+            joined = [
+                text + (BREAK if k < last and raws[k].endswith("  ") else "")
+                for k, text in enumerate(texts)
+            ]
+            return " ".join(joined), j
 
         # bullet
         mb = re.match(r"^[-*]\s+(.*)$", stripped)
         if mb:
-            text, i = gather(mb.group(1), i + 1)
+            text, i = gather(mb.group(1), line, i + 1)
             bullets.append(text)
             continue
 
         # paragraph
         flush_bullets()
-        text, i = gather(stripped, i + 1)
+        text, i = gather(stripped, line, i + 1)
         story.append(Paragraph(_inline(text), body))
 
     flush_bullets()

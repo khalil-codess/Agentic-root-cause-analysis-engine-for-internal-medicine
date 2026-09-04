@@ -1,6 +1,6 @@
 # Guide de soutenance — ce qu'il faut expliquer, et comment
 
-**Projet 1 — Healthcare · DeepShift AI · Stage d'été 2026**
+**Projet 1 — Healthcare · DeepShift AI · Stage d'été 2026**  
 Mohamed Khalil Kouki · INSAT
 
 Ce document ne résume pas le rapport : il dit **quoi dire**, **dans quel ordre**, et

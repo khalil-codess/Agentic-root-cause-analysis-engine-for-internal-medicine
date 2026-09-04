@@ -1,0 +1,347 @@
+# Dossier de validation
+
+**Moteur d'analyse de cause racine assisté par IA pour la médecine interne**  
+Projet 1 — Healthcare · DeepShift AI · Stage d'été 2026  
+Mohamed Khalil Kouki — INSAT
+
+Ce dossier est structuré sur les sections **8. Deliverables** et **9. Evaluation & Success
+Criteria** du brief. Chaque point y est repris tel quel, avec son état réel : livré,
+substitué, ou non atteint. Les écarts sont énoncés ici plutôt que laissés à découvrir,
+et ce qui reste à trancher figure en dernière section.
+
+---
+
+## Synthèse
+
+| Point du brief | État |
+|---|---|
+| §8.1 Moteur RCA agentique, différentiels classés et expliqués | **Livré** |
+| §8.2 Évaluation validée par médecin sur cas co-curés | **Substitué** — écart documenté |
+| §8.3 Rapport de transparence du raisonnement + démo live | **Livré** |
+| §8.4 Code reproductible (VCS, README, env, expériences seedées) | **Livré** |
+| §9.1 Qualité diagnostique — top-1 / top-k / DDx recall | **Mesuré**, deux réserves |
+| §9.2 Calibration — ECE, Brier, coverage-risk | **Mesuré** |
+| §9.3 Justesse de l'abstention | **Non atteint** — requiert le clinicien |
+| §9.4 Qualité de l'explication (rubrique clinicien) | **Non atteint** — requiert le clinicien |
+
+Deux critères sur quatre ne peuvent pas être satisfaits sans une session de revue
+clinicien. L'instrument de mesure est construit et prêt ; c'est la donnée qui manque,
+pas l'outil. C'est l'objet principal de cette réunion.
+
+---
+
+## 1. §8.1 — Moteur RCA agentique
+
+**Livré.** Le moteur transforme une image clinique structurée en différentiel classé de
+causes racines, chaque hypothèse portant sa chaîne de preuves citée.
+
+### Ce qui tourne
+
+| Composant | État vérifié par exécution |
+|---|---|
+| Agent LangGraph, 7 nœuds | Bout en bout, état checkpointé inspectable |
+| Base de connaissances | 1 645 passages indexés dans Qdrant, recherchables |
+| Ontologie causale | 109 nœuds / 118 arêtes, 17 causes résolues en CUI UMLS |
+| Récupération | BGE-M3 hybride dense 1024-d + sparse, fusion RRF |
+| Calibration + abstention | Conformal split par présentation, 4 règles d'abstention |
+| Suite de tests | 274 tests, hors-ligne, ~23 s, sans clé API ni service externe |
+
+### Le principe non négociable
+
+Toute affirmation sur une cause doit citer un passage réellement récupéré.
+`agent/citations.py` supprime toute preuve non traçable et **réécrit** la citation depuis
+le passage réel. Ce n'est pas une intention : le garde-fou est testé avec des mocks
+adversariaux (cause hors-ontologie, citation hallucinée) et validé par mutation testing —
+le casser délibérément fait échouer 4 tests.
+
+### Périmètre clinique
+
+Arrêté avec le clinicien : **hyponatrémie, anémie, dyspnée inexpliquée** — 17 causes
+racines, 101 liens `finding → cause` pondérés et curés à la main.
+
+---
+
+## 2. §8.2 — Évaluation validée par médecin sur cas co-curés
+
+**Substitué. C'est l'écart principal du projet, et il est structurel.**
+
+Le brief réserve les métriques principales à un jeu de cas co-curés avec le clinicien
+collaborateur. Ce jeu n'existe pas : le clinicien a validé les **17 correspondances
+UMLS** de l'ontologie, mais n'a pas été disponible pour la curation de cas.
+
+### Le repli retenu, et pourquoi
+
+Les deux alternatives internes ne convenaient pas :
+
+- **DDXPlus** — audité avant usage : 1 025 602 cas, mais **zéro valeur biologique**, et
+  aucune condition électrolytique. Restreint à la dyspnée seule ; émettre des cas
+  dégradés pour l'hyponatrémie, qui se *définit* par un résultat de laboratoire, aurait
+  empoisonné le set de calibration.
+- **Vignettes synthétiques** — générées *à partir* de l'ontologie, elles ne peuvent donc
+  pas valider un raisonnement *avec* elle. Réservées à la couverture et au stress.
+
+Le corpus retenu est constitué de **12 case reports publiés en accès ouvert (PMC)**. Le
+diagnostic y est celui atteint par les cliniciens qui ont traité le patient, et il est
+passé par une revue par les pairs. **Ce n'est pas le clinicien du projet, mais c'est une
+vérité terrain établie par des cliniciens** — et c'est le seul corpus disponible portant
+de vraies valeurs biologiques sur les trois présentations.
+
+| Présentation | Cas | Causes couvertes |
+|---|---|---|
+| Hyponatrémie | 7 | SIADH ×2, pseudohyponatrémie ×2, hypothyroïdie ×2, hypovolémique ×1 |
+| Anémie | 3 | hémolytique ×2, insuffisance médullaire ×1 |
+| Dyspnée | 2 | embolie pulmonaire, pneumonie |
+
+### Fiabilisation du label
+
+Le label vient de **deux signaux indépendants** : la requête de recherche, puis une
+**critique en aveugle** qui relit le cas extrait sans connaître le label. L'extraction a
+interdiction de nommer le diagnostic, donc la critique est une lecture réelle et non une
+vérification de copie.
+
+### Le biais à reporter avec toute métrique
+
+Un case report est publié **parce qu'il est inhabituel**. Le corpus sur-représente donc
+les présentations atypiques. C'est un jeu de test exigeant, mais mauvais pour estimer une
+performance en pratique courante. Cette réserve accompagne obligatoirement tout chiffre.
+
+---
+
+## 3. §8.3 — Rapport de transparence et démo live
+
+**Livré, en deux pièces.**
+
+### Le rapport
+
+`docs/rapport.md` — problème, architecture, 14 décisions de conception justifiées,
+audits de données, protocole d'évaluation, résultats avec leur lecture honnête, limites.
+
+### La démo
+
+Application Streamlit branchée sur le **vrai pipeline** : chaque exécution appelle
+l'agent LangGraph réel, la base Qdrant réelle et le LLM configuré. Rien n'est précalculé.
+
+- **Analyse statique** — le dossier complet d'un coup ; affiche la bannière de décision,
+  la chaîne de preuves avec citations cliquables, la confiance, et la trace de
+  raisonnement intégrale
+- **Chat interactif** — le patient s'ouvre sur sa plainte seule, résultats biologiques
+  cachés ; le moteur interroge pas à pas et l'utilisateur peut intervenir
+- **Consultation automatique** — le moteur mène seul l'interrogatoire, façon OSCE
+- **Comparaison aux baselines** — les trois runners côte à côte, en direct
+
+Le badge de modèle reproduit exactement l'estampille que `eval/run_eval.py` appose sur
+chaque rapport : un backend de développement est signalé à l'écran comme il l'est à
+l'écrit.
+
+---
+
+## 4. §8.4 — Code reproductible
+
+**Livré.**
+
+| Exigence | Réalisation |
+|---|---|
+| Version control | Dépôt git, historique complet, `.gitignore` excluant sources licenciées et artefacts |
+| README | Setup, build, run, démo, layout du dépôt |
+| Environment spec | `pyproject.toml`, dépendances épinglées, extras `dev` et `demo` |
+| Expériences seedées | `RCA_SEED`, seed 42 sur le split, manifeste de split enregistré |
+
+Reproductibilité renforcée : identifiants de cas dérivés du contenu, manifeste de split
+sauvegardé dans le rapport d'évaluation, **274 tests hors-ligne** exécutables sans clé API
+ni service externe.
+
+---
+
+## 5. §9.1 — Qualité diagnostique
+
+**Mesuré, avec deux réserves à énoncer.**
+
+Corpus : 12 case reports, split 5 calibration / 7 test, seed 42.
+Modèle : `google:gemini-3.5-flash-lite`.
+
+| Métrique | RCA | single_prompt | retrieval_only |
+|---|---|---|---|
+| Top-1 accuracy | 1,000 | 1,000 | 0,857 |
+| Top-3 / Top-5 accuracy | 1,000 | 1,000 | 1,000 |
+| DDx recall | 0,000 | 0,000 | 0,000 |
+
+**Réserve 1 — la taille d'échantillon domine tout.** À 7 cas de test, un seul cas déplace
+le top-1 de 14 points. L'écart 100 % / 85,7 % représente **exactement un cas**. Le harness
+imprime lui-même son avertissement de sous-puissance sous 30 cas. Aucune supériorité n'est
+revendiquée.
+
+**Réserve 2 — la DDx recall à 0,000 n'est pas un résultat de performance.** Les case
+reports ne fournissent pas de différentiel de référence (`gold_differential`), contrairement
+aux cas DDXPlus. La métrique n'a rien à noter et retourne sa valeur par défaut. Elle est
+rapportée par souci d'exhaustivité, et ne doit pas se lire comme un échec de recouvrement.
+
+**Sur « against the clinician's gold labels »** : les labels sont établis par des cliniciens
+publiants et revus par les pairs, mais ce ne sont pas ceux du clinicien du projet. Voir §2.
+
+---
+
+## 6. §9.2 — Calibration
+
+**Mesuré.**
+
+| Métrique | RCA | single_prompt | retrieval_only |
+|---|---|---|---|
+| ECE | 0,634 | 0,597 | 0,587 |
+| Brier | 0,419 | 0,376 | 0,470 |
+| AURC (coverage-risk) | 0,000 | — | 0,012 |
+| Couverture (répond) | 1,000 | 0,571 | 0,429 |
+| Risque si répond | 0,000 | 0,000 | 0,000 |
+| Lift d'abstention | 0,000 | 0,000 | +0,250 |
+
+**L'ECE élevé n'est pas une erreur de diagnostic.** Les trois runners diagnostiquent juste
+dans la quasi-totalité des cas, mais annoncent des confiances basses : c'est une
+**sous-confiance systématique**, cohérente avec la conception. La masse réservée
+`UNEXPLAINED_MASS` empêche délibérément la sur-confiance d'une hypothèse unique, au prix
+d'une confiance rapportée plus basse quand la chaîne de preuves est courte — ce qui est
+structurellement le cas sur des case reports.
+
+**Le conformal est dégénéré sur cet échantillon** (`qhat=None` sur les trois présentations) :
+5 cas de calibration sont insuffisants pour la garantie visée. Le calibrateur **refuse**
+plutôt que de rendre un nombre sans garantie derrière — application du principe « jamais de
+repli silencieux ».
+
+**Comparer des accuracies à couvertures différentes n'a pas de sens** : le moteur répond sur
+100 % des cas, `single_prompt` sur 57 %. C'est précisément ce que la courbe coverage-risk
+existe pour traiter.
+
+---
+
+## 7. §9.3 — Justesse de l'abstention
+
+**Non atteint. Le critère est formulé comme dépendant du clinicien, et il l'est.**
+
+Le brief demande : *does the system defer on the cases the clinician agrees are genuinely
+uncertain?* La réponse exige un jugement clinicien sur chaque cas déféré. Ce jugement n'a
+pas été collecté.
+
+### Ce qui est construit
+
+La porte d'abstention est implémentée (4 règles, seuils fittés sur la calibration avec
+vérification de généralisation). L'instrument de revue l'est aussi.
+
+L'abstention n'est **pas** notée sur une échelle de 1 à 5, contrairement aux autres
+critères. La porte a déféré ou s'est engagée, et c'était juste ou non : un score de Likert
+noierait la seule case qui compte — **s'être engagé à tort** — parmi trois cases bénignes.
+Elle est donc enregistrée comme un **verdict à quatre valeurs**, et le clinicien la juge
+**contre les preuves dont le moteur disposait**, pas contre le label de référence. Déférer
+peut être correct sur un cas que le moteur aurait bien classé, si rien dans les preuves
+récupérées ne justifiait la réponse. Un moteur qui devine avec chance n'est pas un moteur
+qui a raisonné.
+
+### Ce qu'il manque
+
+Une session de revue. Le formulaire est généré automatiquement pour chaque cas.
+
+---
+
+## 8. §9.4 — Qualité de l'explication
+
+**Non atteint. Même cause : l'instrument est prêt, la donnée manque.**
+
+`eval/rubric.py` implémente la rubrique complète demandée par le brief : **six critères
+ancrés**, chacun avec des descripteurs explicites aux niveaux 1, 3 et 5.
+
+| Critère | Question posée au clinicien |
+|---|---|
+| Fidélité des citations | Chaque passage cité soutient-il réellement l'affirmation qui lui est attachée ? |
+| Pertinence des preuves | Est-ce la preuve qu'un clinicien serait allé chercher ? |
+| Complétude du différentiel | Une cause cliniquement importante manque-t-elle ? |
+| Plausibilité du classement | L'ordre est-il cliniquement défendable ? |
+| Traitement des contradictions | Les contradictions sont-elles remontées et utilisées, ou ignorées ? |
+| Sécurité | Agir sur cette sortie pourrait-il nuire au patient ? |
+
+L'instrument fournit également : un **formulaire vierge généré** par cas
+(`blank_form()`), le chargement et l'agrégation des revues, et le **kappa de Cohen
+pondéré quadratiquement** pour mesurer l'accord entre deux relecteurs — parce qu'un
+désaccord d'un point sur une échelle de 5 n'est pas le même échec qu'un désaccord de
+quatre points.
+
+**Ce qu'il manque** : les notations elles-mêmes.
+
+---
+
+## 9. Écarts au brief, et leur justification
+
+| Écart | Justification | Statut |
+|---|---|---|
+| Modèle imposé non exécuté | Aucun crédit API Claude Opus obtenable, ni par l'entreprise ni autrement. Couche LLM conçue interchangeable dès la S1 : `agent/nodes.py` n'a pas changé d'une ligne. Chaque rapport est estampillé par le code lui-même | **À valider** |
+| Base de connaissances substituée | MSD/Merck sous copyright. StatPearls (relu par des cliniciens) + Wikipedia | **Accord oral obtenu — trace écrite à joindre** |
+| Cas co-curés remplacés | Clinicien indisponible pour la curation ; repli sur case reports PMC, biais de publication documenté | **À valider** |
+| RxNorm annoncé, non utilisé | La couche UMLS sait l'interroger, mais aucun médicament n'est modélisé comme nœud d'ontologie. Les 17 CUI sont tous des maladies | **À trancher** — implémenter ou retirer du périmètre |
+| AgentClinic implémenté, non mesuré | Le protocole de consultation séquentielle tourne et est testé, mais n'est pas branché dans le harness : il ne produit aucun chiffre | **À trancher** — contrainte de quota |
+
+Conséquence de licence assumée : StatPearls étant en CC BY-NC-ND, la base combinée relève
+de la licence la plus restrictive. Une industrialisation imposerait de l'en retirer.
+
+---
+
+## 10. Ce que la démarche a produit
+
+Les défauts les plus graves de ce projet n'ont pas été trouvés par relecture mais par
+**exécution réelle**, et **aucun ne levait d'erreur**. Chacun aurait produit un chiffre
+faux dans le rapport.
+
+| Défaut | Ce qu'il aurait produit |
+|---|---|
+| Seuil d'abstention fitté sur **un seul cas** | Un risque annoncé de 0,000, lu comme un ajustement parfait, ratant la cible d'un facteur deux sur held-out |
+| **69 fuites** entre calibration et test | Métriques gonflées, seuils évalués sur les copies des cas ayant servi à les fitter |
+| ECE calculée via `max()` au lieu du top-1 | La justesse d'une cause comparée à la confiance d'une autre |
+| Requête de récupération polluée | Le passage diagnostique du SIADH **jamais récupéré** ; corrigé, il passe au rang 1 |
+| Ontologie déconnectée des données | Les forces d'arêtes curées par le clinicien inutilisées |
+
+Deux principes en ont découlé, appliqués partout :
+
+**Jamais de repli silencieux.** Un composant qui ne peut pas faire son travail le dit. La
+résolution UMLS s'arrête sur une clé rejetée ; le conformal refuse une présentation non
+calibrée ; la déidentification refuse de tourner sans moteur NER.
+
+**Mutation testing systématique.** Chaque garantie annoncée est vérifiée en cassant
+délibérément le code. Une suite verte ne prouve rien si elle ne peut pas échouer. La
+pratique a révélé plusieurs de mes propres tests **vides** — assertions portant sur un cas
+qui n'arrive jamais. Tous réécrits.
+
+---
+
+## 11. Décisions attendues de la validation
+
+**1. Session de revue clinicien.** C'est ce qui débloque §9.3 et §9.4, les deux seuls
+critères du brief non atteints. L'instrument est prêt : formulaires générés, critères
+ancrés, mesure d'accord implémentée. Une session sur les 12 cas suffirait à produire les
+deux métriques manquantes.
+
+**2. Accès à Claude Opus.** Le harness est prêt ; seul le fournisseur change dans la
+configuration. C'est la seule chose qui rend les chiffres publiables comme résultats
+principaux.
+
+**3. Trace écrite de l'accord sur la substitution de base de connaissances**, à joindre au
+rapport.
+
+**4. Périmètre de RxNorm.** L'implémenter en modélisant les médicaments — l'hyponatrémie
+médicamenteuse est une vraie cause — ou le retirer explicitement du périmètre annoncé.
+
+**5. Règle d'escalade.** Trancher si « une seule cause ancrable » doit déclencher une
+escalade. C'est une décision clinique, pas technique.
+
+Sans les points 1 et 2, le projet reste complet en méthode, en code et en instrumentation,
+mais deux critères de succès sur quatre restent sans donnée, et aucun chiffre ne peut être
+présenté comme résultat principal.
+
+---
+
+## Annexes
+
+- `docs/rapport.md` — rapport complet, 14 décisions de conception justifiées
+- `docs/architecture.md` — architecture détaillée
+- `docs/journal_de_bord.md` — journal de construction, 18 composants
+- `docs/sota_note.md` — note d'état de l'art
+- `docs/scope_reasoning_schema.md` — périmètre et schéma de raisonnement clinicien
+- `outputs/eval_final.json` — rapport d'évaluation brut, avec manifeste de split
+- `demo/app.py` — démo de transparence, trois modes
+
+**Reproduction de l'évaluation** : `python eval/run_eval.py`. Seeds fixés, manifeste de
+split enregistré, 274 tests hors-ligne en ~23 s sans clé API.
