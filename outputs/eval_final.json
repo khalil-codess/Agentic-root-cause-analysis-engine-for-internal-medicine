@@ -1,0 +1,145 @@
+{
+  "seed": 42,
+  "alpha": 0.1,
+  "target_risk": 0.4,
+  "n_cases": 12,
+  "duplicate_threshold": 0.85,
+  "model": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "is_mandated": false
+  },
+  "split": {
+    "calibration": [
+      "pmc13463310_bone_marrow_failure_infi_3",
+      "pmc13427671_siadh_0",
+      "pmc13084370_pseudohyponatraemia_tran_0",
+      "pmc13530274_haemolytic_anaemia_1",
+      "pmc13530497_pulmonary_embolism_1"
+    ],
+    "test": [
+      "pmc13451634_endocrine_hypothyroidism_1",
+      "pmc13536906_haemolytic_anaemia_0",
+      "pmc13282070_hypovolaemic_hyponatraem_4",
+      "pmc13404000_siadh_1",
+      "pmc11700704_pseudohyponatraemia_tran_2",
+      "pmc12863219_endocrine_hypothyroidism_2",
+      "pmc13531334_pneumonia_infection_1"
+    ]
+  },
+  "gate": {
+    "rca": {
+      "margin": 0.0,
+      "alpha": 0.1,
+      "qhat": {
+        "anaemia": null,
+        "hyponatremia": null,
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "anaemia",
+        "hyponatremia",
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "anaemia": 2,
+        "hyponatremia": 2,
+        "dyspnea": 1
+      }
+    },
+    "single_prompt": {
+      "margin": 0.0,
+      "alpha": 0.1,
+      "qhat": {
+        "anaemia": null,
+        "hyponatremia": null,
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "anaemia",
+        "hyponatremia",
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "anaemia": 2,
+        "hyponatremia": 2,
+        "dyspnea": 1
+      }
+    },
+    "retrieval_only": {
+      "margin": 0.0,
+      "alpha": 0.1,
+      "qhat": {
+        "anaemia": null,
+        "hyponatremia": null,
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "anaemia",
+        "hyponatremia",
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "anaemia": 2,
+        "hyponatremia": 2,
+        "dyspnea": 1
+      }
+    }
+  },
+  "runners": {
+    "rca": {
+      "summary": {
+        "n_cases": 7,
+        "top_1_accuracy": 1.0,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 0.0,
+        "ddx_recall_at_3": 0.0,
+        "ece": 0.6337287611175142,
+        "brier": 0.41897303240055306,
+        "aurc": 0.0,
+        "coverage": 1.0,
+        "risk_committed": 0.0,
+        "risk_abstained": 0.0,
+        "abstention_lift": 0.0
+      },
+      "failures": []
+    },
+    "single_prompt": {
+      "summary": {
+        "n_cases": 7,
+        "top_1_accuracy": 1.0,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 0.0,
+        "ddx_recall_at_3": 0.0,
+        "ece": 0.5974967059474269,
+        "brier": 0.3763487174150071,
+        "aurc": 0.0,
+        "coverage": 0.5714285714285714,
+        "risk_committed": 0.0,
+        "risk_abstained": 0.0,
+        "abstention_lift": 0.0
+      },
+      "failures": []
+    },
+    "retrieval_only": {
+      "summary": {
+        "n_cases": 7,
+        "top_1_accuracy": 0.8571428571428571,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 0.0,
+        "ddx_recall_at_3": 0.0,
+        "ece": 0.5870824830981858,
+        "brier": 0.4698104094397273,
+        "aurc": 0.01190476190476191,
+        "coverage": 0.42857142857142855,
+        "risk_committed": 0.0,
+        "risk_abstained": 0.25,
+        "abstention_lift": 0.25
+      },
+      "failures": []
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "seed": 42,
+  "alpha": 0.1,
+  "target_risk": 0.4,
+  "n_cases": 8,
+  "duplicate_threshold": 0.85,
+  "model": {
+    "provider": "google",
+    "model": "gemini-3.1-flash-lite",
+    "is_mandated": false
+  },
+  "split": {
+    "calibration": [
+      "ddxplus_validate_1012",
+      "ddxplus_validate_1021",
+      "ddxplus_validate_1027",
+      "ddxplus_validate_1030"
+    ],
+    "test": [
+      "ddxplus_validate_101",
+      "ddxplus_validate_1025",
+      "ddxplus_validate_0",
+      "ddxplus_validate_1002"
+    ]
+  },
+  "gate": {
+    "rca": {
+      "margin": 0.0,
+      "alpha": 0.1,
+      "qhat": {
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "dyspnea": 4
+      }
+    },
+    "single_prompt": {
+      "margin": 0.0,
+      "alpha": 0.1,
+      "qhat": {
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "dyspnea": 4
+      }
+    },
+    "retrieval_only": {
+      "margin": 0.06,
+      "alpha": 0.1,
+      "qhat": {
+        "dyspnea": null
+      },
+      "degenerate_presentations": [
+        "dyspnea"
+      ],
+      "n_calibration": {
+        "dyspnea": 4
+      }
+    }
+  },
+  "runners": {
+    "rca": {
+      "summary": {
+        "n_cases": 4,
+        "top_1_accuracy": 0.75,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 1.0,
+        "ddx_recall_at_3": 0.9375,
+        "ece": 0.4988787760407479,
+        "brier": 0.6394573336994503,
+        "aurc": 0.125,
+        "coverage": 1.0,
+        "risk_committed": 0.25,
+        "risk_abstained": 0.0,
+        "abstention_lift": -0.25
+      },
+      "failures": []
+    },
+    "single_prompt": {
+      "summary": {
+        "n_cases": 4,
+        "top_1_accuracy": 0.75,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 1.0,
+        "ddx_recall_at_3": 0.9375,
+        "ece": 0.4509273794988081,
+        "brier": 0.5875617911305202,
+        "aurc": 0.125,
+        "coverage": 1.0,
+        "risk_committed": 0.25,
+        "risk_abstained": 0.0,
+        "abstention_lift": -0.25
+      },
+      "failures": []
+    },
+    "retrieval_only": {
+      "summary": {
+        "n_cases": 4,
+        "top_1_accuracy": 0.5,
+        "top_3_accuracy": 1.0,
+        "top_5_accuracy": 1.0,
+        "ddx_recall": 1.0,
+        "ddx_recall_at_3": 0.9375,
+        "ece": 0.22095295055821373,
+        "brier": 0.6776824814501091,
+        "aurc": 0.41666666666666663,
+        "coverage": 0.25,
+        "risk_committed": 0.0,
+        "risk_abstained": 0.6666666666666666,
+        "abstention_lift": 0.6666666666666666
+      },
+      "failures": []
+    }
+  }
+}
