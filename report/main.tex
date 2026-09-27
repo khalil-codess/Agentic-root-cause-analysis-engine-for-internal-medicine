@@ -157,11 +157,76 @@
 \begin{document}
 % =============================================================================
 
-% ── Title Page (Page de Garde) — no page numbers ─────────────────────────────
+% ── Page de garde — pas de numérotation ──────────────────────────────────────
+%
+% Écrite en LaTeX plutôt qu'incluse depuis PageDeGarde_English.docx. Le fichier
+% Word livré avec le modèle porte le nom d'un autre étudiant et un vrai jury, et
+% son texte est éclaté en « runs » (« M r s . », « 202 6 »), ce qui rend tout
+% remplacement scripté peu sûr. En LaTeX, la couverture est du texte versionné,
+% relisible dans un diff, et modifiable sans Word.
+%
+% Les cinq macros ci-dessous sont les seules choses à changer.
 \pagestyle{empty}
 \pagenumbering{gobble}
-\includepdf{PageDeGarde_English.pdf}
-\includepdf[pages=2]{PageDeGarde_English.pdf}
+
+\newcommand{\reporttype}{Rapport de stage d'été}   % ← « Projet de Fin d'Études » le cas échéant
+\newcommand{\reportauthor}{Mohamed Khalil KOUKI}
+\newcommand{\reportclass}{IIA5 --- Génie Informatique}
+\newcommand{\reportcompany}{DeepShift AI}
+\newcommand{\reportyear}{2025 / 2026}
+
+\begin{titlepage}
+\centering
+% Le document est en \onehalfspacing : sur une page de garde, cet interligne
+% gonfle chaque bloc de moitié et fait déborder l'ensemble sur une seconde page.
+\singlespacing
+
+{\large\scshape République Tunisienne\par}
+{\small Ministère de l'Enseignement Supérieur et de la Recherche Scientifique\par}
+\vspace{0.4em}
+{\small Université de Carthage\par}
+{\large\bfseries Institut National des Sciences Appliquées et de Technologie\par}
+
+\vspace{0.8em}
+\includegraphics[width=0.17\textwidth]{assets/Logos/insat.png}
+
+\vspace{1.0em}
+{\large\scshape \reporttype\par}
+\vspace{0.4em}
+\rule{0.75\textwidth}{0.8pt}
+
+\vspace{1.1em}
+{\LARGE\bfseries Moteur d'analyse de cause racine\\[0.3em]
+assisté par IA pour la médecine interne\par}
+
+\vspace{0.7em}
+{\normalsize\itshape Différentiel classé, ancré par citation,\\
+calibré en confiance, avec porte d'abstention\par}
+
+\vspace{1.0em}
+\rule{0.75\textwidth}{0.8pt}
+
+\vspace{1.3em}
+{\normalsize Réalisé par\par}
+\vspace{0.25em}
+{\Large\bfseries \reportauthor\par}
+{\small \reportclass\par}
+
+\vspace{1.1em}
+{\normalsize Au sein de\par}
+\vspace{0.25em}
+{\Large\bfseries \reportcompany\par}
+
+\vspace{1.3em}
+\begin{tabular}{rl}
+  \textbf{Encadrant entreprise} & M. Adel AMRI \\[0.35em]
+  \textbf{Encadrant INSAT}      & \textit{[à compléter]} \\
+\end{tabular}
+
+\vfill
+{\normalsize Année universitaire \reportyear\par}
+
+\end{titlepage}
 
 % ── Front Matter — Roman numerals, not listed in TOC ─────────────────────────
 \pagenumbering{roman}
@@ -206,7 +271,16 @@
 % ── Appendices ────────────────────────────────────────────────────────────────
 \input{preliminary pages/appendices}
 
-% ── Final Page ────────────────────────────────────────────────────────────────
-\includepdf{LastPage.pdf}
+% ── Quatrième de couverture ───────────────────────────────────────────────────
+%
+% RETIRÉE, à ne pas réactiver telle quelle. LastPage.pdf du modèle contient le
+% résumé arabe du projet d'un autre étudiant (une suite de tests de fumée CI/CD
+% pour une plateforme SaaS) : ce n'est pas une page neutre à réutiliser.
+%
+% L'INSAT attend généralement ici un résumé en arabe. Le produire demande un
+% moteur gérant l'écriture de droite à gauche -- XeLaTeX ou LuaLaTeX avec
+% polyglossia et une police arabe -- alors que ce document compile avec
+% pdflatex, qui n'en est pas capable. À traiter séparément si l'école l'exige :
+% composer la page à part et la réinclure ici avec \includepdf.
 
 \end{document}

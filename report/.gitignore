@@ -7,3 +7,11 @@ INSAT Report Notes Latex.zip
 examples/
 main.bcf-SAVE-ERROR
 *.bcf-SAVE-ERROR
+
+# Couvertures du modèle amont : contiennent le nom et le jury d un autre
+# etudiant, et le resume arabe de son projet. Plus referencees par main.tex
+# (page de garde ecrite en LaTeX). Conservees sur disque, hors du depot.
+PageDeGarde_English.docx
+PageDeGarde_English.pdf
+LastPage.docx
+LastPage.pdf

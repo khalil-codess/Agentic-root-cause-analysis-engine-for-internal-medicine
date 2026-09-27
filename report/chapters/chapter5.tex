@@ -9,33 +9,37 @@
   5.1 & \hyperref[sec:protocole]{Protocole d'évaluation} \\
   5.2 & \hyperref[sec:runners]{Les trois runners comparés} \\
   5.3 & \hyperref[sec:metriques]{Métriques} \\
-  5.4 & \hyperref[sec:resultats]{Résultats} \\
-  5.5 & \hyperref[sec:lecture]{Lecture honnête de ces chiffres} \\
+  5.4 & \hyperref[sec:resultats-cr]{Premier run --- case reports publiés} \\
+  5.5 & \hyperref[sec:resultats-ddx]{Second run --- DDXPlus, adéquatement puissant} \\
   5.6 & \hyperref[sec:limites]{Limites} \\
 \end{tabular}
 \end{center}
 
 \section*{Introduction}
 
-Ce chapitre présente le protocole d'évaluation, les résultats obtenus, puis --- avec au moins
-autant de soin --- ce que ces résultats ne permettent pas de conclure. La taille d'échantillon
-disponible interdit toute affirmation de supériorité, et le harness d'évaluation le signale
-lui-même dans ses sorties.
+Ce chapitre présente le protocole d'évaluation, les résultats obtenus, puis --- avec au
+moins autant de soin --- ce que ces résultats ne permettent pas de conclure.
+
+Deux exécutions sont rapportées, sur \textbf{deux corpus qui ne mesurent pas la même
+chose}. La seconde ne remplace pas la première : elle achète de la puissance statistique
+en perdant deux des trois présentations cliniques et la totalité des données biologiques.
+Aucune des deux ne satisfait seule le critère du cahier des charges, et le chapitre le dit
+plutôt que de choisir la plus flatteuse.
 
 \vfill
 \newpage
 
 \section{Protocole d'évaluation}\label{sec:protocole}
 
-Le harness \textbf{sépare d'abord}, fitte ensuite. Les paramètres ajustables --- seuil de marge,
-quantile conforme --- sont fittés sur la moitié calibration \textbf{uniquement}, et les mesures
-sont prises sur la moitié test. Fitter sur les cas dont sortent les chiffres les gonflerait tous,
-sans qu'aucune erreur ne se déclenche.
+Le harness \textbf{sépare d'abord}, fitte ensuite. Les paramètres ajustables --- seuil de
+marge, quantile conforme --- sont fittés sur la moitié calibration \textbf{uniquement}, et
+les mesures sont prises sur la moitié test. Fitter sur les cas dont sortent les chiffres
+les gonflerait tous, sans qu'aucune erreur ne se déclenche.
 
-Le \textbf{manifeste du split} est enregistré dans le rapport JSON produit par le harness, afin
-qu'un relecteur puisse vérifier que le découpage n'a pas été choisi après coup au vu des
-résultats. Le découpage lui-même est celui décrit en \S\ref{sec:contamination}, par composantes
-connexes du graphe de similarité.
+Le \textbf{manifeste du split} est enregistré dans le rapport JSON produit par le harness,
+afin qu'un relecteur puisse vérifier que le découpage n'a pas été choisi après coup au vu
+des résultats. Le découpage lui-même est celui décrit en \S\ref{sec:contamination}, par
+composantes connexes du graphe de similarité.
 
 \section{Les trois runners comparés}\label{sec:runners}
 
@@ -61,45 +65,60 @@ Ces deux baselines ne sont pas des repoussoirs : chacune isole une contribution 
 \texttt{single\_prompt} mesure l'apport de \textbf{l'ancrage}, et \texttt{retrieval\_only}
 l'apport de \textbf{la boucle agentique} par-dessus une récupération simple.
 
-\paragraph{Équité de la comparaison.} Les baselines reçoivent la \textbf{même liste fermée de
-causes} et la \textbf{même masse réservée} pour normaliser les confiances. Sans cette précaution,
-leur top-1 mesurerait le formatage plutôt que le diagnostic, et une baseline rendant une cause à
-1,0 paraîtrait parfaitement calibrée par construction.
+\paragraph{Équité de la comparaison.} Les baselines reçoivent la \textbf{même liste fermée
+de causes} et la \textbf{même masse réservée} pour normaliser les confiances. Sans cette
+précaution, leur top-1 mesurerait le formatage plutôt que le diagnostic, et une baseline
+rendant une cause à 1,0 paraîtrait parfaitement calibrée par construction.
 
 \section{Métriques}\label{sec:metriques}
 
-Les métriques retenues sont le top-$k$, le \emph{DDx recall}, l'ECE, le score de Brier, la courbe
-risque--couverture, l'AURC, et l'\texttt{abstention\_lift} --- la différence de taux d'erreur
-entre les cas déférés et les cas traités.
+Les métriques retenues sont le top-$k$, le \emph{DDx recall}, l'ECE, le score de Brier, la
+courbe risque--couverture, l'AURC, et l'\texttt{abstention\_lift} --- la différence de taux
+d'erreur entre les cas déférés et les cas traités.
 
-Cette dernière est \textbf{la} métrique de sécurité du système. Un moteur qui défère sur tout
-affiche un risque nul et une valeur nulle ; seul un \emph{lift} franchement positif justifie
-l'existence de la porte d'abstention.
-
-\section{Résultats}\label{sec:resultats}
-
-\paragraph{Corpus.} 12 cas issus de \emph{case reports} publiés en accès ouvert sur PubMed
-Central, couvrant les trois présentations, découpés en 5 cas de calibration et 7 cas de test
-(graine 42, fitting sur la calibration uniquement).
-
-\paragraph{Modèle.} \texttt{google:gemini-3.5-flash-lite}. Le rapport généré par le harness porte
-lui-même les deux bannières suivantes, reproduites telles quelles :
-
-\begin{quote}
-\ttfamily\small
-*** DEVELOPMENT RUN --- not the mandated model (Claude Opus 4.x). These numbers must not be
-reported as headline results. ***
-
-\medskip
-*** UNDERPOWERED --- 7 test cases. Differences between runners are not interpretable below
-\textasciitilde 30; top-1 alone moves in steps of 0.14. ***
-\end{quote}
-
-Les trois runners ont tourné \textbf{sans échec} sur les 12 cas : zéro exception, zéro abandon.
+Cette dernière est \textbf{la} métrique de sécurité du système. Un moteur qui défère sur
+tout affiche un risque nul et une valeur nulle ; seul un \emph{lift} franchement positif
+justifie l'existence de la porte d'abstention.
 
 \begin{table}[H]
   \centering
   \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4cm} X X}
+    \toprule
+    \rowcolor{tableheadbg}
+    & \textbf{\S\ref{sec:resultats-cr} Case reports} & \textbf{\S\ref{sec:resultats-ddx} DDXPlus} \\
+    \midrule
+    Cas (calibration / test) & 12 (5 / 7) & 64 (32 / 32) \\
+    Présentations            & les trois  & dyspnée seule \\
+    Valeurs biologiques      & oui, réelles & \textbf{aucune} \\
+    Différentiel de référence & non       & oui \\
+    Puissance statistique    & sous le seuil & au-dessus du seuil \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ce que chacun des deux corpus permet et interdit de mesurer.}
+  \label{tab:corpus}
+\end{table}
+
+\section{Premier run --- case reports publiés}\label{sec:resultats-cr}
+
+\paragraph{Corpus.} 12 cas issus de \emph{case reports} publiés en accès ouvert sur PubMed
+Central, couvrant les trois présentations, découpés en 5 cas de calibration et 7 cas de
+test (graine 42). \textbf{Modèle} : \texttt{google:gemini-3.5-flash-lite}.
+
+Le rapport généré par le harness porte lui-même les deux bannières suivantes :
+
+\begin{quote}
+\ttfamily\small
+*** DEVELOPMENT RUN --- not the mandated model (Claude Opus 4.x). ***
+
+\medskip
+*** UNDERPOWERED --- 7 test cases. Differences between runners are not interpretable
+below \textasciitilde 30. ***
+\end{quote}
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3}
   \begin{tabular}{lrrr}
     \toprule
     \rowcolor{tableheadbg}
@@ -108,127 +127,220 @@ Les trois runners ont tourné \textbf{sans échec} sur les 12 cas : zéro except
     \midrule
     Cas de test                & 7     & 7     & 7 \\
     Top-1 accuracy             & 1,000 & 1,000 & 0,857 \\
-    Top-3 / Top-5 accuracy     & 1,000 & 1,000 & 1,000 \\
     ECE                        & 0,634 & 0,597 & 0,587 \\
     Brier                      & 0,419 & 0,376 & 0,470 \\
-    AURC                       & 0,000 & ---   & 0,012 \\
     Couverture (répond)        & 1,000 & 0,571 & 0,429 \\
-    Risque si répond           & 0,000 & 0,000 & 0,000 \\
-    Risque si défère           & 0,000 & 0,000 & 0,250 \\
     Lift d'abstention          & 0,000 & 0,000 & \textbf{+0,250} \\
     \bottomrule
   \end{tabular}
-  \caption{Résultats comparés sur 7 cas de test. Ces chiffres sont sous-puissants et produits
-           avec un modèle de substitution : ils ne constituent pas des résultats principaux.}
-  \label{tab:resultats}
+  \caption{Premier run : 7 cas de test. Sous-puissant, à ne pas lire comme une
+           comparaison.}
+  \label{tab:resultats-cr}
 \end{table}
 
-\section{Lecture honnête de ces chiffres}\label{sec:lecture}
+\paragraph{Ce que ce run établit, et ce qu'il n'établit pas.} Avec 7 cas de test, une seule
+différence de classement déplace le top-1 de 14 points : l'écart entre 100~\% et 85,7~\%
+représente \textbf{exactement un cas}. Le \emph{DDx recall} vaut 0,000 pour les trois
+runners, non par échec mais parce que les \emph{case reports} ne fournissent pas de
+différentiel de référence. Le calibrateur conforme est \textbf{dégénéré} sur cet
+échantillon : 5 cas de calibration contre un minimum de 9, donc $\hat{q}$ vaut
+\texttt{None} sur les trois présentations et le calibrateur refuse plutôt que de rendre un
+nombre sans garantie.
 
-\subsection{La taille d'échantillon domine tout}
+Ce que le run valide réellement, c'est la \textbf{plomberie} : la comparaison à trois
+tourne sans exception sur un corpus jamais vu, et tous les garde-fous méthodologiques se
+déclenchent en conditions réelles.
 
-Avec 7 cas de test, une seule différence de classement déplace le top-1 de 14 points. L'écart
-entre 100~\% et 85,7~\% qui sépare le moteur RCA de \texttt{retrieval\_only} représente
-\textbf{exactement un cas} --- ni plus, ni moins. Aucune conclusion de supériorité ne peut en
-être tirée à ce stade.
+\section{Second run --- DDXPlus, adéquatement puissant}\label{sec:resultats-ddx}
 
-\subsection{Le DDx recall nul n'est pas un résultat de performance}
+\paragraph{Corpus.} 64 cas DDXPlus, découpés en \textbf{32 calibration / 32 test} (graine
+42), même modèle. \textbf{192 exécutions de cas, 107 minutes, zéro échec.}
 
-Le \emph{DDx recall} vaut 0,000 pour les trois runners. Contrairement aux cas DDXPlus, qui
-portent un différentiel de référence, les \emph{case reports} n'en fournissent pas : la métrique
-n'a rien à noter et retourne sa valeur par défaut. Elle est rapportée par souci d'exhaustivité,
-mais ne doit pas être lue comme « le moteur ne recouvre jamais le différentiel de référence ».
+Ce run a été lancé pour une raison précise : franchir le seuil d'interprétabilité que le
+harness s'impose à lui-même. Les deux changements structurels qui en découlent comptent
+davantage que les chiffres d'exactitude.
 
-\subsection{ECE et Brier restent élevés malgré une précision quasi parfaite}
+\subsection{La bannière de sous-puissance ne se déclenche plus}
 
-Les trois runners diagnostiquent juste dans l'immense majorité des cas, mais leurs confiances ne
-collent pas à cette justesse --- signe d'une \textbf{sous-confiance systématique} plutôt que
-d'erreurs de diagnostic.
+32 cas de test contre un seuil de 30.
 
-Ce comportement est cohérent avec la conception. La masse réservée \texttt{UNEXPLAINED\_MASS}
-empêche délibérément la sur-confiance d'une hypothèse unique, au prix d'une confiance rapportée
-plus basse quand la chaîne de preuves est courte --- ce qui est structurellement le cas sur des
-\emph{case reports}, plus concis qu'un dossier clinique complet.
+\subsection{La prédiction conforme produit une garantie}
 
-\subsection{Le moteur RCA n'a jamais déféré}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\ttfamily}p{3.2cm} c X c}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{\normalfont Runner} & $\hat{q}$ \textbf{(dyspnée)} &
+    \textbf{Présentations dégénérées} & \textbf{$n$ calibration} \\
+    \midrule
+    \normalfont Moteur RCA & 0,833 & \emph{aucune} & 32 \\
+    single\_prompt         & 0,855 & \emph{aucune} & 32 \\
+    retrieval\_only        & 0,815 & \emph{aucune} & 32 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Premiers quantiles conformes non dégénérés du projet.}
+  \label{tab:qhat}
+\end{table}
 
-Le moteur affiche une couverture de 1,0, contrairement aux deux baselines. Une lecture plausible,
-cohérente avec l'architecture mais \textbf{non confirmée par une instrumentation par cas} : le
-calibrateur conforme est dégénéré sur cet échantillon --- $\hat{q}$ vaut \texttt{None} pour les
-trois présentations, le jeu de calibration de 5 cas étant trop petit pour la garantie visée ---
-si bien que l'ensemble de prédiction retourné à la règle R4 correspond directement au
-différentiel produit par chaque runner. Le n\oe ud \texttt{evidence\_weighting} du moteur élague
-les causes sans preuve citée avant le classement, tandis que les baselines renvoient plus souvent
-la liste complète des causes plausibles --- ce qui, avec un \texttt{conformal\_max\_set\_size} de
-4, peut déclencher R4 plus fréquemment pour elles.
+Tous les rapports précédents portaient $\hat{q} = \texttt{None}$ sur les trois
+présentations. Le calibrateur n'était pas défaillant : il \textbf{refusait} correctement
+de garantir une couverture sur 2 cas quand le minimum est de 9. Avec 32, il fonctionne
+comme conçu. Un composant imposé par le cahier des charges passe donc de « ne produit
+rien » à « produit une garantie ».
 
-Cette lecture reste une \textbf{hypothèse d'architecture, pas un résultat mesuré}.
+\subsection{Résultats comparés}
 
-\subsection{Le seul lift d'abstention positif revient à retrieval\_only}
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{lrrr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{RCA} & \textbf{\texttt{single\_prompt}} &
+    \textbf{\texttt{retrieval\_only}} \\
+    \midrule
+    Cas de test              & 32    & 32             & 32 \\
+    Top-1 accuracy           & 0,844 & \textbf{0,875} & 0,781 \\
+    Top-3 accuracy           & 0,906 & 1,000          & 1,000 \\
+    DDx recall               & 0,668 & 0,881          & \textbf{0,964} \\
+    ECE                      & 0,570 & 0,547          & 0,485 \\
+    Brier                    & 0,560 & 0,530          & 0,565 \\
+    AURC                     & 0,020 & 0,096          & 0,114 \\
+    Couverture (répond)      & 0,938 & 1,000          & 1,000 \\
+    Risque si répond         & 0,100 & 0,125          & 0,219 \\
+    Risque si défère         & \textbf{1,000} & ---   & --- \\
+    Lift d'abstention        & \textbf{+0,900} & $-0,125$ & $-0,219$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Second run : 32 cas de test, dyspnée uniquement.}
+  \label{tab:resultats-ddx}
+\end{table}
 
-Sur les 4 cas où \texttt{retrieval\_only} a déféré, celui qui aurait été mal répondu s'y trouvait
-précisément : la porte a « attrapé » l'unique erreur du runner, d'où un lift de $+0,250$. C'est
-un signal encourageant sur le principe, mais tiré d'un seul cas parmi quatre déférés ---
-anecdotique, pas statistique.
+\subsection{Le résultat de sécurité}
 
-\subsection{Ce que ce run établit malgré tout}
+Le moteur a déféré sur \textbf{2 cas sur 32}, et \textbf{les deux auraient été mal
+répondus} : risque 0,100 lorsqu'il s'engage contre 1,000 lorsqu'il défère, soit un lift de
+$+0,900$. Aucune des deux baselines n'a jamais déféré, et toutes deux affichent un lift
+négatif.
 
-Indépendamment de l'interprétation des chiffres, ce run \textbf{valide la plomberie} de bout en
-bout, contre un vrai modèle et de vrais patients : la comparaison à trois tourne sans exception
-sur un corpus jamais vu, et le découpage conscient des doublons, le fitting sur calibration
-séparé du test, l'estampillage du modèle et l'avertissement de sous-puissance se déclenchent tous
-correctement en conditions réelles, et pas seulement sous \emph{mock}.
+C'est la porte d'abstention faisant exactement ce pour quoi elle a été construite, sur un
+corpus jamais vu.
 
-\paragraph{Reproductibilité.} Manifeste du split, graine 42 :
-\begin{itemize}[nosep, leftmargin=1.5em]
-  \item \textbf{Calibration} --- \texttt{pmc13463310\_bone\_marrow\_failure\_infi\_3},
-        \texttt{pmc13427671\_siadh\_0},
-        \texttt{pmc13084370\_pseudohyponatraemia\_tran\_0},
-        \texttt{pmc13530274\_haemolytic\_anaemia\_1},
-        \texttt{pmc13530497\_pulmonary\_embolism\_1}
-  \item \textbf{Test} --- \texttt{pmc13451634\_endocrine\_hypothyroidism\_1},
-        \texttt{pmc13536906\_haemolytic\_anaemia\_0},
-        \texttt{pmc13282070\_hypovolaemic\_hyponatraem\_4},
-        \texttt{pmc13404000\_siadh\_1},
-        \texttt{pmc11700704\_pseudohyponatraemia\_tran\_2},
-        \texttt{pmc12863219\_endocrine\_hypothyroidism\_2},
-        \texttt{pmc13531334\_pneumonia\_infection\_1}
-\end{itemize}
+\paragraph{Deux réserves, attachées au chiffre.} D'abord, le lift repose sur \textbf{2 cas
+déférés} : la direction est celle attendue, l'ampleur n'est pas estimable. Ensuite et
+surtout, « le moteur a déféré sur les cas qu'il aurait ratés » n'est \emph{pas} la question
+du cahier des charges, qui demande s'il défère sur les cas que \textbf{le clinicien} juge
+réellement incertains. Un moteur peut déférer au bon endroit pour la mauvaise raison ;
+seule la session de revue clinicien tranche.
+
+\subsection{Les deux résultats qui ne favorisent pas le moteur}
+
+Ils figurent ici, dans le corps du chapitre, et non en note de bas de page.
+
+\paragraph{Top-1 : le moteur perd, et cela ne signifie rien.} 0,844 contre 0,875 pour
+\texttt{single\_prompt}. Or $1/32 = 0,031$, et l'écart \emph{est} de 0,031 :
+\textbf{exactement un cas}. Franchir $n = 30$ a supprimé la bannière, cela n'a pas rendu
+interprétable une différence d'un cas. Aucune victoire ni défaite ne doit être revendiquée.
+
+\paragraph{DDx recall : le moteur perd nettement, et cela signifie quelque chose.} 0,668
+contre 0,964 pour \texttt{retrieval\_only} --- 0,3 d'écart, bien trop pour un cas isolé.
+Le mécanisme le plus plausible est la conception elle-même : \texttt{evidence\_weighting}
+\textbf{élague les causes sans preuve ancrée} (\S\ref{sec:decisions}), or DDXPlus ne
+contient \textbf{aucune valeur biologique} (\S\ref{sec:ddxplus}) et la base de
+connaissances s'indexe précisément sur des seuils biologiques. Le moteur rend donc des
+différentiels plus courts, et le recall en souffre.
+
+Autrement dit : l'ancrage se comporte comme spécifié, sur un corpus incapable de
+l'alimenter. Ce n'est pas un contre-argument à la conception, mais c'est une \textbf{limite
+réelle du périmètre où elle s'applique}.
+
+\paragraph{ECE et Brier restent médiocres} pour les trois runners (0,485--0,570 et
+0,530--0,565). La calibration n'est pas résolue par la puissance statistique. Les trois
+paramètres \texttt{EVIDENCE\_SCALE}, \texttt{ONTOLOGY\_WEIGHT} et
+\texttt{ELICITED\_WEIGHT} restent des \emph{placeholders} --- mais pour la première fois,
+les 32 cas de calibration permettraient de les ajuster.
+
+\subsection{Protocole de consultation AgentClinic}
+
+Le protocole séquentiel, jusqu'ici implémenté et testé mais branché à aucun harness,
+produit enfin une mesure.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{lr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{Valeur} \\
+    \midrule
+    Convergence (le moteur s'engage) & 1,000 \\
+    Exactitude                       & 0,667 \\
+    Exactitude quand engagé          & 0,667 \\
+    Questions posées en moyenne      & 1,33 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Protocole de consultation, 3 cas, budget de 4 questions.}
+  \label{tab:agentclinic}
+\end{table}
+
+Sur 3 cas, c'est anecdotique. Ce qui change n'est pas le chiffre mais le fait qu'il
+existe : un composant imposé par le cahier des charges ne mesurait rien.
+
+\subsection{Portée de ce run}
+
+DDXPlus est \textbf{restreint à la dyspnée} et dépourvu de biologie. L'hyponatrémie et
+l'anémie restent donc à $n = 7$, avec les calibrateurs dégénérés du
+\S\ref{sec:resultats-cr}. La puissance gagnée couvre \textbf{une présentation sur trois}.
 
 \section{Limites}\label{sec:limites}
 
 Les limites sont énoncées ici plutôt que laissées à la découverte du lecteur.
 
-\paragraph{Le modèle imposé n'a pas été exécuté.} Le cahier des charges impose Claude Opus~4.x.
-Aucun crédit d'API n'a pu être obtenu, ni par l'entreprise ni autrement. Les cinq modules
-dépendant d'un modèle de langage ont donc été écrits et validés sur un fournisseur gratuit. La
-couche d'appel ayant été conçue interchangeable dès la première semaine, le fichier des n\oe uds
-d'agent n'a pas changé d'une ligne. Tout rapport produit dans ces conditions est estampillé
+\paragraph{Le modèle imposé n'a pas été exécuté.} Le cahier des charges impose Claude
+Opus~4.x. Aucun crédit d'API n'a pu être obtenu. La couche d'appel ayant été conçue
+interchangeable dès la première semaine, le fichier des n\oe uds d'agent n'a pas changé
+d'une ligne. Tout rapport produit dans ces conditions est estampillé
 \texttt{DEVELOPMENT RUN} par le code lui-même.
 
-\paragraph{Aucun cas co-curé avec le clinicien.} Le cahier des charges réserve les métriques
-principales à des cas co-curés ; un seul cas de démonstration existe. Le clinicien a validé les
-17 correspondances UMLS mais n'a pas été disponible pour la curation de cas.
+\paragraph{Aucun cas co-curé avec le clinicien.} Les chiffres reposent donc sur deux
+replis, chacun avec son défaut : les \emph{case reports} sont de vrais patients avec de
+vraies valeurs biologiques, mais publiés \textbf{parce qu'ils sont inhabituels} --- biais
+de publication à reporter avec toute métrique ; les cas DDXPlus sont synthétiques,
+dépourvus de biologie et limités à la dyspnée.
 
-\paragraph{Base de connaissances substituée.} Voir \S\ref{sec:kb} : StatPearls et Wikipedia en
-remplacement du \emph{Merck Manual}, avec la conséquence de licence qui en découle.
+\paragraph{Base de connaissances substituée.} StatPearls et Wikipedia en remplacement du
+\emph{Merck Manual}, avec la conséquence de licence décrite au \S\ref{sec:kb}.
 
-\paragraph{Paramètres non ajustés.} \texttt{EVIDENCE\_SCALE} (2,0), \texttt{ONTOLOGY\_WEIGHT}
-(0,6) et \texttt{ELICITED\_WEIGHT} (0,35) sont des \textbf{placeholders explicites}. Les seuils
-d'abstention, eux, sont fittés sur données avec vérification de généralisation.
+\paragraph{Paramètres non ajustés.} \texttt{EVIDENCE\_SCALE} (2,0),
+\texttt{ONTOLOGY\_WEIGHT} (0,6) et \texttt{ELICITED\_WEIGHT} (0,35) sont des
+\emph{placeholders} explicites.
 
-\paragraph{Seuils cliniques à valider.} Chaque \emph{cut-off} des règles contextuelles est une
-assertion clinique. Ceux de l'hyponatrémie proviennent des critères de Schwartz-Bartter cités
-dans la base de connaissances ; les autres sont conventionnels et restent à valider.
+\paragraph{Seuils cliniques et classes médicamenteuses à valider.} Chaque \emph{cut-off}
+des règles contextuelles est une assertion clinique, de même que la liste de classes
+médicamenteuses qui alimente \texttt{finding:diuretic\_use}. L'appariement des médicaments
+se fait par sous-chaîne et \textbf{ne lit pas la négation} : « furosémide arrêté le mois
+dernier » déclenche le \emph{finding}.
 
-\paragraph{Contrainte de quota.} Le palier gratuit plafonne à 20 requêtes par jour et par modèle,
-soit environ 4 cas par jour pour le moteur. C'est une contrainte de dimensionnement de
-l'évaluation, et elle explique directement la taille des runs présentés.
+\paragraph{Ce qui n'atteint toujours pas l'ontologie.} Les antécédents, les comorbidités et
+le texte de l'histoire clinique ne sont pas encore convertis en \emph{findings}. Une
+vingtaine d'arêtes curées restent donc inutilisées, exactement comme l'était
+\texttt{diuretic\_use} avant sa correction.
+
+\paragraph{Contrainte de débit.} Le palier gratuit est limité \textbf{par minute et par
+modèle}, et non par jour comme annoncé dans les versions antérieures de ce document :
+\texttt{flash-lite} a encaissé environ 500 à 600 appels en 107 minutes avec 5 throttlings
+absorbés par les réessais, là où \texttt{gemini-3.6-flash} s'est arrêté dès le premier cas.
+Le choix du modèle est donc une décision de débit autant que de qualité.
 
 \section*{Conclusion}
 
-Le protocole est solide et les garde-fous méthodologiques fonctionnent en conditions réelles ;
-les chiffres, eux, ne portent pas de conclusion comparative. Cette dissociation entre la validité
-de la démarche et la puissance des résultats est le constat principal de ce chapitre.
+Le protocole est solide et les garde-fous méthodologiques fonctionnent en conditions
+réelles. Ce que le moteur apporte de mesurable à ce stade est la \textbf{sécurité} --- un
+lift d'abstention de $+0,900$ contre des baselines négatives --- et non la précision
+brute, sur laquelle il ne devance aucune de ses baselines. Cette dissociation entre la
+validité de la démarche et la portée des résultats est le constat principal de ce
+chapitre.
 
 \newpage
