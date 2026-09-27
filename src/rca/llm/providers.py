@@ -163,6 +163,11 @@ def to_openapi_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+# The brief mandates Claude Opus 4.x. Matched as a prefix so a point release
+# (claude-opus-4-8, -4-9, ...) still counts, while Haiku, Sonnet and Opus 3 do not.
+MANDATED_MODEL_PREFIX = "claude-opus-4"
+
+
 @dataclass(frozen=True)
 class ModelSignature:
     """Which model actually answered -- recorded in every evaluation report.
@@ -177,7 +182,15 @@ class ModelSignature:
 
     @property
     def is_mandated(self) -> bool:
-        return self.provider == "anthropic"
+        """Whether this is the model the brief actually mandates.
+
+        The provider alone is not enough. The brief names **Claude Opus 4.x**, not
+        Anthropic in general: a run on Haiku or Sonnet is as much a substitution as
+        a run on Gemini, and stamping it "mandated" would let cheaper numbers into
+        the report under the guarantee reserved for Opus. Checking the model id is
+        what makes the guard mean what it says.
+        """
+        return self.provider == "anthropic" and self.model.startswith(MANDATED_MODEL_PREFIX)
 
     def __str__(self) -> str:
         return f"{self.provider}:{self.model}"
@@ -297,13 +310,23 @@ class GoogleProvider:
         # "Cannot send a request, as the client has been closed".
         if self._cached is None:
             from google import genai
+            from google.genai import types
 
             if not settings.google_api_key:
                 raise RuntimeError(
                     "GOOGLE_API_KEY is not set. Create a free key at "
                     "https://aistudio.google.com/apikey and add it to .env"
                 )
-            self._cached = genai.Client(api_key=settings.google_api_key)
+            # The timeout belongs on the client, so both `complete` and
+            # `complete_json` inherit it and neither can be left uncovered.
+            # Without it a hung request blocks forever: `with_retries` reacts to
+            # errors, and a socket that never answers raises none. With it, the
+            # stall becomes a ReadTimeout, which `_is_transport_error` already
+            # classifies as retryable. HttpOptions.timeout is in milliseconds.
+            self._cached = genai.Client(
+                api_key=settings.google_api_key,
+                http_options=types.HttpOptions(timeout=settings.request_timeout_s * 1000),
+            )
         return self._cached
 
     def complete(

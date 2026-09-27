@@ -36,10 +36,21 @@ class Settings(BaseSettings):
     ollama_host: str = Field(default="http://localhost:11434", alias="OLLAMA_HOST")
     ollama_model: str = Field(default="alibayram/medgemma:4b", alias="OLLAMA_MODEL")
 
-    @property
-    def mandated_provider(self) -> bool:
-        """Whether the configured provider is the one the brief requires."""
-        return self.llm_provider == "anthropic"
+    # How long a single model call may take before it is abandoned and retried.
+    # Without a ceiling a hung request stalls forever: the retry policy in
+    # `llm/providers.py` reacts to *errors*, and a socket that never answers
+    # raises nothing. Measured: one corpus-build call blocked for minutes with
+    # flat CPU and an open connection, holding up a 16-step run behind it.
+    # Generous enough for a long extraction, short enough that a stall surfaces
+    # as a retryable timeout instead of silence.
+    request_timeout_s: int = Field(default=180, alias="REQUEST_TIMEOUT_S")
+
+    # `mandated_provider` used to live here, testing only `llm_provider ==
+    # "anthropic"`. It was removed rather than fixed: the brief mandates Claude
+    # Opus 4.x specifically, so the question cannot be answered from the provider
+    # alone, and a second definition of "mandated" sitting next to the real one in
+    # `ModelSignature.is_mandated` is how the two drifted apart in the first place.
+    # Ask `rca.llm.client.model_signature().is_mandated`.
 
     # --- Retrieval (BGE-M3 + Qdrant) ---
     qdrant_url: str = Field(default="http://localhost:6333", alias="QDRANT_URL")

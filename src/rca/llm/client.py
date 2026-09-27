@@ -75,11 +75,16 @@ def require_mandated_model(what: str = "this run") -> None:
     free backend is legitimate and planned; presenting its numbers as the
     mandated model's would not be.
     """
-    if not settings.mandated_provider:
-        current = model_signature()
+    # Deliberately the same predicate the report is stamped with. These were two
+    # separate checks -- this gate tested the provider, the stamp tested provider
+    # and model -- so an Anthropic run on Haiku passed the gate as "reportable"
+    # while the report recorded `is_mandated: false`. One definition, one answer.
+    current = model_signature()
+    if not current.is_mandated:
         raise NonMandatedModelError(
             f"{what} must run on the mandated model (Claude Opus 4.x), but "
             f"LLM_PROVIDER is {current.provider!r} ({current.model}). "
-            "Set LLM_PROVIDER=anthropic in .env for reportable results, or pass "
-            "the explicit development override if these numbers are not for the report."
+            "Set LLM_PROVIDER=anthropic and an Opus 4.x model in .env for reportable "
+            "results, or pass the explicit development override if these numbers are "
+            "not for the report."
         )

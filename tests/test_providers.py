@@ -143,11 +143,60 @@ def test_only_anthropic_counts_as_the_mandated_model(provider):
         assert not model_signature().is_mandated
 
 
+def test_a_cheaper_anthropic_model_is_not_the_mandated_one(provider, monkeypatch):
+    """The brief names Claude Opus 4.x, not Anthropic in general. Matching on the
+    provider alone would stamp a Haiku run "mandated" and let its numbers into the
+    report under a guarantee reserved for Opus."""
+    provider("anthropic")
+    for cheaper in ("claude-haiku-4-5-20251001", "claude-sonnet-5", "claude-3-opus-20240229"):
+        monkeypatch.setattr(settings, "model", cheaper)
+        assert not model_signature().is_mandated, f"{cheaper} must not count as mandated"
+
+
+def test_an_opus_4_point_release_still_counts_as_mandated(provider, monkeypatch):
+    """Matched as a prefix: the brief says Opus 4.x, so a point release qualifies
+    and does not need the guard edited on every bump."""
+    provider("anthropic")
+    for release in ("claude-opus-4-8", "claude-opus-4-9"):
+        monkeypatch.setattr(settings, "model", release)
+        assert model_signature().is_mandated
+
+
+# --------------------------------------------------------------------------- #
+# Call timeouts                                                                #
+# --------------------------------------------------------------------------- #
+def test_the_google_client_carries_a_request_timeout(monkeypatch):
+    """`with_retries` reacts to errors, and a socket that never answers raises
+    none — so without a ceiling a hung call stalls the whole run silently. This
+    was measured: a corpus build blocked for minutes on flat CPU with the
+    connection still open. Constructing the client contacts nothing."""
+    monkeypatch.setattr(settings, "google_api_key", "test-key-not-used")
+    monkeypatch.setattr(settings, "request_timeout_s", 42)
+
+    client = GoogleProvider()._client
+
+    # The SDK takes milliseconds; the setting is in seconds.
+    assert client._api_client._http_options.timeout == 42_000
+
+
 def test_reportable_output_is_refused_on_a_development_backend(provider):
     """Development on a free provider is planned and legitimate; presenting its
     numbers as the mandated model's is not."""
     provider("google")
     with pytest.raises(NonMandatedModelError, match="mandated model"):
+        require_mandated_model("the final evaluation")
+
+
+def test_the_gate_and_the_report_stamp_agree_on_a_cheaper_anthropic_model(provider, monkeypatch):
+    """The gate tested the provider while the stamp tested provider *and* model,
+    so a Haiku run passed as "reportable" and was then recorded
+    `is_mandated: false`. Whichever way that disagreement is read, one of the two
+    is lying to the reader."""
+    provider("anthropic")
+    monkeypatch.setattr(settings, "model", "claude-haiku-4-5-20251001")
+
+    assert not model_signature().is_mandated
+    with pytest.raises(NonMandatedModelError, match="Opus 4.x"):
         require_mandated_model("the final evaluation")
 
 
