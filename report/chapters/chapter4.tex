@@ -1,0 +1,161 @@
+% =============================================================================
+%  Chapitre 4 — Base de connaissances, ontologie et données
+% =============================================================================
+\chapter{Base de connaissances, ontologie et données}
+
+\section*{Sommaire}
+\begin{center}
+\begin{tabular}{cl}
+  4.1 & \hyperref[sec:kb]{Base de connaissances vétée} \\
+  4.2 & \hyperref[sec:onto]{Ontologie causale} \\
+  4.3 & \hyperref[sec:ddxplus]{DDXPlus --- audité, puis restreint} \\
+  4.4 & \hyperref[sec:agentclinic]{AgentClinic --- le protocole, pas le jeu de cas} \\
+  4.5 & \hyperref[sec:vignettes]{Vignettes synthétiques} \\
+  4.6 & \hyperref[sec:contamination]{Contamination du split : une correction méthodologique} \\
+\end{tabular}
+\end{center}
+
+\section*{Introduction}
+
+Les deux jeux de données publics mobilisés par le projet --- DDXPlus et AgentClinic --- ont été
+\textbf{audités avant usage}, et ces audits ont changé la conception. Ce chapitre décrit les
+sources de connaissance du moteur puis rend compte de ces audits, y compris lorsqu'ils ont
+conduit à écarter une source que le cahier des charges désignait.
+
+\vfill
+\newpage
+
+\section{Base de connaissances vétée}\label{sec:kb}
+
+La base compte \textbf{1\,645 passages} indexés par BGE-M3 en représentation dense et sparse,
+stockés dans Qdrant. Le cahier des charges désignait initialement le \emph{Merck Manual} ; cette
+ressource étant sous copyright, la base repose sur \textbf{StatPearls} \cite{statpearls} --- relu
+par des cliniciens --- et sur Wikipedia pour les compléments. Cette substitution a été
+\textbf{validée par l'encadrant} pour un usage non commercial.
+
+\paragraph{Conséquence de licence, énoncée ici plutôt que découverte plus tard.} StatPearls est
+diffusé sous licence CC~BY-NC-ND. La base combinée relève donc de la licence la plus
+restrictive : si le moteur devait être industrialisé, StatPearls devrait en être retiré et
+remplacé par une source dont les conditions autorisent l'usage commercial.
+
+\section{Ontologie causale}\label{sec:onto}
+
+L'ontologie est un graphe \texttt{networkx} de \textbf{109 n\oe uds et 118 arêtes}, couvrant les
+17 causes racines du périmètre et les \emph{findings} qui y mènent, avec \textbf{101 liens
+\emph{finding}~$\rightarrow$~cause} pondérés. Les identifiants de concepts UMLS \cite{umls} de
+chacune des 17 causes ont été \textbf{validés par le clinicien collaborateur}.
+
+Cette validation n'a pas été formelle. Elle a corrigé une erreur de conception réelle : une cause
+avait été normalisée vers un \emph{signe} plutôt que vers un mécanisme --- « insuffisance
+médullaire » résolue en \emph{pancytopénie}. La correction a scindé la cause en aplasie médullaire
+et myélophtise. Aucun test n'aurait signalé cette erreur, qui produisait pourtant un
+différentiel cliniquement faux.
+
+La résolution UMLS applique par ailleurs le principe de \textbf{refus explicite} retenu dans tout
+le projet : elle s'arrête sur une clé rejetée plutôt que de se replier silencieusement sur une
+correspondance approximative.
+
+\section{DDXPlus --- audité, puis restreint}\label{sec:ddxplus}
+
+DDXPlus \cite{tchango2022ddxplus} fournit 1\,025\,602 cas, 49 conditions et 223 \emph{evidences}.
+L'audit a porté sur deux points : la couverture du périmètre et la présence de données
+biologiques.
+
+\paragraph{Aucune donnée biologique.} Une recherche explicite portant sur le sodium,
+l'hémoglobine, la ferritine, le MCV, le BNP, la créatinine et l'osmolalité ne retourne
+\textbf{aucun résultat}. Or l'interprétation contextuelle des examens biologiques est le c\oe ur
+du raisonnement sur l'hyponatrémie et sur l'anémie.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Présentation} & \textbf{Couverture dans DDXPlus} \\
+    \midrule
+    Dyspnée      & 5 causes sur 6 --- exploitable \\
+    Anémie       & Label plat et indifférencié --- inutilisable comme cause racine \\
+    Hyponatrémie & 0~\% --- aucune condition électrolytique \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Couverture du périmètre clinique par DDXPlus, après audit.}
+  \label{tab:ddxplus-couverture}
+\end{table}
+
+L'adaptateur a donc été \textbf{restreint à la dyspnée}. Émettre des cas dégradés pour les deux
+autres présentations aurait empoisonné le jeu de calibration, et l'aurait fait silencieusement.
+\textbf{300 cas} ont été générés, équilibrés à 60 par cause.
+
+\section{AgentClinic --- le protocole, pas le jeu de cas}\label{sec:agentclinic}
+
+Sur les 107 scénarios MedQA d'AgentClinic \cite{schmidgall2024agentclinic}, \textbf{deux}
+seulement tombent dans le périmètre. Un troisième appariement apparent,
+\emph{Intraventricular Hemorrhage}, a été écarté après vérification : il s'agit d'une hémorragie
+cérébrale néonatale, et non d'une cause d'anémie par spoliation.
+
+Ce qui est adopté d'AgentClinic est donc le \textbf{protocole}, pas les données : une
+consultation de type OSCE où le médecin doit \emph{demander} l'information plutôt que la recevoir.
+Le moteur s'y prête sans réimplémentation --- la porte d'abstention énonce « je ne peux pas
+trancher », et la confiance verbalisée, qui exige du modèle qu'il dise ce qui le ferait changer
+d'avis, fournit déjà \textbf{la question suivante}.
+
+\section{Vignettes synthétiques}\label{sec:vignettes}
+
+\textbf{14 vignettes vétées} ont été produites --- 8 sur l'anémie, 6 sur l'hyponatrémie --- dont
+3 \emph{hard negatives}, par une fabrique à trois passes : génération amorcée sur l'ontologie,
+auto-critique \textbf{aveugle à l'étiquette cible}, puis tirage des \emph{hard negatives} parmi
+les paires \emph{near-miss}.
+
+Le contrôle de diversité donne \textbf{0 quasi-doublon} au seuil de Jaccard 0,75, à comparer aux
+188 cas sur 300 pour DDXPlus au seuil 0,80.
+
+\begin{quote}
+\textbf{Avertissement de circularité.} Une vignette générée \emph{depuis} l'ontologie, puis jugée
+par un moteur qui raisonne \emph{avec} cette même ontologie, est circulaire. Ces cas servent à la
+couverture, au volume de calibration et au test de robustesse --- \textbf{jamais} aux métriques
+principales.
+\end{quote}
+
+\section{Contamination du split : une correction méthodologique}\label{sec:contamination}
+
+Cet audit est celui qui a eu le plus d'effet sur la validité des chiffres du chapitre suivant.
+
+\textbf{188 des 300 cas DDXPlus} appartiennent à des grappes de quasi-doublons au seuil de
+Jaccard 0,80, certaines paires étant \textbf{textuellement identiques}. Un découpage naïf
+calibration/test laissait \textbf{69 paires à cheval} entre les deux moitiés : les seuils fittés
+d'un côté étaient évalués sur les copies de l'autre, et \textbf{toutes les métriques en sortaient
+gonflées sans qu'aucune erreur ne le signale}.
+
+Le découpage se fait désormais par \textbf{composantes connexes} du graphe de similarité, ce qui
+le rend transitif : si $A$ ressemble à $B$ et $B$ à $C$, les trois restent du même côté.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{X c c}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Indicateur} & \textbf{Split naïf} & \textbf{Split par composantes} \\
+    \midrule
+    Paires à cheval calibration/test & 69 & \textbf{0} \\
+    Taille d'échantillon effective (300 cas) & 300 annoncés & \textbf{211 groupes} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Effet de la correction du découpage sur la contamination et sur la taille
+           d'échantillon réelle.}
+  \label{tab:contamination}
+\end{table}
+
+La seconde ligne du \autoref{tab:contamination} est la plus importante : la taille d'échantillon
+effective des 300 cas est de \textbf{211 groupes}, et non de 300. Toute barre d'erreur calculée
+sur 300 observations indépendantes serait fausse.
+
+\section*{Conclusion}
+
+Les deux jeux de données imposés se sont révélés, après audit, bien moins exploitables que leur
+description ne le laissait attendre : l'un ne couvre qu'une présentation sur trois et ne contient
+aucune biologie, l'autre n'offre que deux cas dans le périmètre. Ces constats ne sont pas des
+contretemps : ils conditionnent la lecture des résultats présentés au chapitre suivant.
+
+\newpage

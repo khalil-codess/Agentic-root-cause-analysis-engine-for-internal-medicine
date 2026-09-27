@@ -1,0 +1,38 @@
+% =============================================================================
+%  Abstract (English)
+% =============================================================================
+\chapter*{Abstract}
+\thispagestyle{plain}
+
+A differential diagnosis produced by a large language model suffers from three defects that
+make it unusable in clinical practice: the origin of a claim is unknown, the degree of belief
+behind it is unknown, and the system answers even when the available data cannot settle the
+question. This internship project, carried out at DeepShift AI, builds an agentic
+root-cause-analysis engine that turns a structured patient picture into a ranked differential of
+root causes in which every hypothesis carries its evidence chain --- supporting \emph{and}
+contradicting --- with inline citations to a vetted knowledge base, a calibrated confidence, and
+an abstain/escalate gate.
+
+The engine is a LangGraph state machine of seven nodes over a knowledge base of 1\,645 passages
+indexed with BGE-M3 and Qdrant, and a causal ontology of 109 nodes and 118 edges whose UMLS
+concept identifiers were validated by a physician. The guiding principle is
+citation-constrained generation: any claim about a cause must point to a passage that was
+actually retrieved, and an ungroundable claim is rejected rather than softened. Calibration
+combines split conformal prediction, fitted per clinical presentation, with a verbalised
+confidence that is blended into, never substituted for, the derived score.
+
+The engine is compared against a single-prompt baseline and a retrieval-only baseline on twelve
+open-access published case reports. The three runners completed without failure; the reported
+figures are explicitly underpowered and were produced with a substitute model, and the
+evaluation harness stamps them as such. The contribution defended here is therefore
+methodological: a duplicate-aware split that removed 69 calibration/test leaks, an audit of both
+public datasets before use, and a systematic mutation-testing discipline --- a set of practices
+that caught six defects, none of which raised an error and each of which would have produced a
+false number in this report.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} root-cause analysis, agentic reasoning, retrieval-augmented
+generation, citation-constrained generation, conformal prediction, abstention, clinical decision
+support, LangGraph.
+
+\newpage

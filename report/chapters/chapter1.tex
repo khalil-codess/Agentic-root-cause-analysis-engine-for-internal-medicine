@@ -1,0 +1,174 @@
+% =============================================================================
+%  Chapitre 1 — Cadre général du projet
+% =============================================================================
+\chapter{Cadre général du projet}
+
+\section*{Sommaire}
+\begin{center}
+\begin{tabular}{cl}
+  1.1 & \hyperref[sec:organisme]{Organisme d'accueil} \\
+  1.2 & \hyperref[sec:problematique]{Problématique} \\
+  1.3 & \hyperref[sec:perimetre]{Périmètre clinique} \\
+  1.4 & \hyperref[sec:methodo]{Méthodologie et organisation du travail} \\
+\end{tabular}
+\end{center}
+
+\section*{Introduction}
+
+Ce chapitre situe le projet avant d'en décrire la technique. Il présente l'organisme d'accueil,
+énonce la problématique clinique à laquelle le moteur répond, expose le périmètre arrêté avec le
+médecin collaborateur --- un périmètre volontairement étroit, et ce chapitre explique pourquoi
+--- puis décrit la méthodologie de travail suivie pendant les huit semaines du stage.
+
+\vfill
+\newpage
+
+\section{Organisme d'accueil}\label{sec:organisme}
+
+Le stage s'est déroulé chez \textbf{DeepShift AI}, dans le cadre du programme
+\emph{AI Summer Internship 2026}. Le projet traité, référencé \emph{Projet~1 --- Healthcare},
+portait sur la conception d'un moteur d'analyse de cause racine assisté par intelligence
+artificielle pour la médecine interne.
+
+Le cahier des charges fixait trois éléments non négociables : une \textbf{pile technologique
+imposée} (détaillée au \autoref{tab:stack}), une \textbf{phase d'étude obligatoire} en ouverture
+de projet, et un \textbf{différenciateur} formulé explicitement comme
+\emph{« transparence et ancrage : génération contrainte par citation sur une base de
+connaissances de médecine interne vétée, une ontologie symptôme/cause disciplinée, et un
+classement calibré en confiance, le tout revu dans une boucle serrée avec un clinicien »}.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Couche} & \textbf{Outil imposé} \\
+    \midrule
+    Orchestration d'agents & LangGraph --- machine à états, état persisté et inspectable
+                             \cite{langgraph} \\
+    Modèle de raisonnement & Claude Opus 4.x (\texttt{claude-opus-4-8}), pensée adaptative,
+                             effort élevé \\
+    Récupération           & BGE-M3 (dense et sparse) indexé dans Qdrant \cite{chen2024bgem3} \\
+    Connaissances et ontologie & UMLS, SNOMED CT et RxNorm \cite{umls} \\
+    Calibration et abstention & Prédiction conforme et confiance verbalisée \\
+    Évaluation             & AgentClinic \cite{schmidgall2024agentclinic} et grille clinicien
+                             sur mesure \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Pile technologique imposée par le cahier des charges.}
+  \label{tab:stack}
+\end{table}
+
+\section{Problématique}\label{sec:problematique}
+
+Un modèle de langage interrogé sur un cas clinique produit un différentiel plausible, fluide, et
+le plus souvent correct sur le diagnostic principal. Ce différentiel reste néanmoins inutilisable
+comme aide à la décision, pour trois raisons distinctes qu'il faut traiter séparément.
+
+\subsection{L'absence de traçabilité}
+
+Le raisonnement d'un modèle de langage n'est pas rattachable à une source. Un clinicien qui lit
+« ce tableau évoque un SIADH » ne dispose d'aucun moyen de vérifier sur quel critère
+l'affirmation repose, ni si ce critère est celui qu'il aurait lui-même retenu. L'analyse
+d'erreur de MedAgents \cite{tang2024medagents} chiffre l'enjeu : \textbf{77~\% des erreurs} en
+raisonnement médical zero-shot proviennent d'un défaut de connaissance de domaine récupérée, et
+seulement 8~\% d'un défaut de chaîne de raisonnement. Ce qui manque n'est donc pas davantage de
+raisonnement, mais un ancrage documentaire fiable.
+
+\subsection{L'absence de calibration}
+
+La confiance qu'un modèle de langage exprime sur sa propre sortie est mal calibrée et
+systématiquement sur-estimée. Un score de 0,9 ne signifie pas que la réponse est correcte neuf
+fois sur dix. Sans garantie statistique, ce nombre ne peut servir ni à trier les cas, ni à
+décider d'une escalade.
+
+\subsection{L'absence d'abstention}
+
+Un système qui répond toujours transfère au clinicien la charge de détecter les cas où il
+n'aurait pas dû répondre --- c'est-à-dire exactement les cas les plus risqués. Le survey de
+référence sur l'abstention \cite{wen2025abstention} formalise cette décision selon trois
+perspectives : la question est-elle répondable, le modèle possède-t-il réellement l'information,
+et faut-il répondre. Aucune ne se réduit à un seuil sur la confiance affichée.
+
+\medskip
+\noindent
+Le moteur décrit dans ce rapport traite ces trois manques comme \textbf{trois exigences
+architecturales distinctes}, et non comme un seul problème de qualité de réponse.
+
+\section{Périmètre clinique}\label{sec:perimetre}
+
+Le périmètre a été arrêté avec le médecin interniste collaborateur, et délibérément restreint à
+\textbf{trois présentations} : l'hyponatrémie, l'anémie et la dyspnée inexpliquée. Ces trois
+présentations couvrent \textbf{17~causes racines} reliées par \textbf{101~liens}
+\emph{finding~$\rightarrow$~cause} pondérés.
+
+Cette restriction est un choix de conception, pas une limitation subie. Elle repose sur deux
+constats issus de l'étude de l'état de l'art : les résultats de MAI-DxO sont établis sur des cas
+ciblés plutôt que sur une couverture médicale générale, et le backbone structuré disponible dès
+la première semaine ne couvre que 49 pathologies. Une ontologie causale ne peut être curée par un
+clinicien --- avec une pondération par arête qui ait un sens --- que sur un périmètre qu'il peut
+réellement relire.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} c X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Présentation} & \textbf{Causes racines} & \textbf{Enjeu de raisonnement dominant} \\
+    \midrule
+    Hyponatrémie & 6 & Interprétation d'examens biologiques dépendante du contexte
+                       (osmolalité urinaire, natriurèse) \\
+    Anémie       & 5 & Discrimination entre mécanismes (production, destruction, spoliation) \\
+    Dyspnée inexpliquée & 6 & Différentiel large, données biologiques souvent absentes \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Périmètre clinique arrêté avec le médecin collaborateur.}
+  \label{tab:perimetre}
+\end{table}
+
+\section{Méthodologie et organisation du travail}\label{sec:methodo}
+
+Le cahier des charges imposait une \textbf{phase d'étude préalable} à toute écriture de code, et
+la contrainte que « chaque choix de conception ultérieur référence cette note ». Cette contrainte
+a structuré l'ensemble du stage : la note d'état de l'art, produite en semaines~1 et~2, est
+accompagnée d'une matrice de traçabilité reprise au \autoref{tab:roadmap}, qui relie chaque
+livrable hebdomadaire à l'enseignement qui le justifie.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{1.5cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Semaine} & \textbf{Livrable} \\
+    \midrule
+    S1 & Note d'état de l'art ; restriction du périmètre à trois présentations \\
+    S2 & Base de connaissances vétée et ontologie causale support/contredit \\
+    S3 & Boucle LangGraph : hypothèse, récupération, pondération, raffinement, classement,
+         avec citation obligatoire \\
+    S4 & Différentiel explicable de bout en bout ; fabrique de cas synthétiques vétés \\
+    S5 & Pondération support/contredit et confiance calibrée par hypothèse \\
+    S6 & Porte d'abstention et d'escalade \\
+    S7 & Harness d'évaluation : top-k, ECE, Brier, courbe risque--couverture, qualité
+         d'abstention \\
+    S8 & Baselines de comparaison et livraison \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Feuille de route sur huit semaines, telle que fixée par le cahier des charges.}
+  \label{tab:roadmap}
+\end{table}
+
+Une seconde règle de travail, celle-là non imposée mais adoptée dès la semaine~3, s'est révélée
+déterminante : \textbf{aucune garantie annoncée n'est considérée comme vérifiée tant que le test
+qui la couvre n'a pas été vu échouer}. Cette pratique de \emph{mutation testing} systématique, et
+ce qu'elle a révélé, sont discutées dans la conclusion générale.
+
+\section*{Conclusion}
+
+Le projet répond à un manque précis et documenté de la littérature de frontière, sur un périmètre
+clinique volontairement étroit pour permettre une curation humaine réelle. Le chapitre suivant
+établit ce positionnement de manière systématique, système par système.
+
+\newpage

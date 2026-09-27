@@ -1,0 +1,92 @@
+% =============================================================================
+%  Conclusion générale et perspectives
+% =============================================================================
+\chapter*{Conclusion générale et perspectives}
+\phantomsection
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale et perspectives}{Conclusion générale et perspectives}
+\thispagestyle{plain}
+
+Ce stage a produit un moteur d'analyse de cause racine fonctionnel de bout en bout : une machine
+à états LangGraph de sept n\oe uds, adossée à une base de connaissances vétée de 1\,645 passages
+et à une ontologie causale de 109 n\oe uds validée par un clinicien, produisant un différentiel
+classé où chaque hypothèse porte sa chaîne de preuves citées, une confiance calibrée et une
+décision d'abstention explicite. Le moteur tourne sans exception face à deux baselines sur un
+corpus de \emph{case reports} jamais vus.
+
+Le résultat le plus transmissible de ce travail n'est cependant pas le moteur lui-même.
+
+\section*{Ce que la démarche a produit}
+
+Les défauts les plus graves rencontrés au cours du projet n'ont pas été trouvés par relecture
+mais par \textbf{exécution réelle}, et \textbf{aucun ne levait d'erreur}. Chacun aurait produit un
+chiffre faux dans ce rapport, présenté avec la même assurance que les chiffres corrects.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{5.1cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Défaut} & \textbf{Ce qu'il aurait produit} \\
+    \midrule
+    Seuil d'abstention fitté sur un seul cas &
+      Un risque annoncé de 0,000, lu comme un ajustement parfait, ratant la cible d'un facteur
+      deux sur les données held-out \\
+    69 fuites entre calibration et test &
+      Des métriques gonflées, les seuils étant évalués sur les copies des cas ayant servi à les
+      fitter \\
+    ECE calculée via \texttt{max()} au lieu du top-1 &
+      La justesse d'une cause comparée à la confiance d'une autre \\
+    Requête de récupération polluée &
+      Le passage diagnostique du SIADH jamais récupéré ; corrigé, il remonte au rang 1 \\
+    Ontologie déconnectée des données &
+      Les forces d'arêtes curées par le clinicien purement inutilisées \\
+    Cause normalisée vers un signe &
+      « Insuffisance médullaire » résolue en \emph{pancytopénie} ; corrigé en aplasie médullaire
+      et myélophtise \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Six défauts silencieux interceptés par l'exécution réelle, et le chiffre faux que
+           chacun aurait produit.}
+  \label{tab:defauts}
+\end{table}
+
+Deux principes en ont découlé, et sont désormais appliqués partout dans le code.
+
+\paragraph{Jamais de repli silencieux.} Un composant qui ne peut pas faire son travail le
+\textbf{dit}. La résolution UMLS s'arrête sur une clé rejetée ; le calibrateur conforme refuse
+une présentation sur laquelle il n'a pas été fitté ; la déidentification refuse de tourner sans
+moteur de reconnaissance d'entités ; une règle d'abstention non évaluable est signalée au lieu
+d'être considérée comme passée. Un repli silencieux produit toujours un nombre, et c'est
+précisément ce qui le rend dangereux.
+
+\paragraph{Mutation testing systématique.} Chaque garantie annoncée est vérifiée en
+\textbf{cassant délibérément le code} qui la porte. Une suite verte ne prouve rien si elle ne
+peut pas échouer. Cette pratique a révélé plusieurs de mes propres tests \textbf{vides} --- des
+assertions portant sur un cas qui n'arrive jamais --- ainsi qu'un test qui traversait un chemin
+nouveau sans rien y tester. Tous ont été réécrits.
+
+Au total, \textbf{259 tests} hors-ligne s'exécutent en environ quatre secondes, sans clé d'API ni
+service externe.
+
+\section*{Perspectives}
+
+\paragraph{Immédiat.} Obtenir un accès au modèle imposé et rejouer l'évaluation : le harness est
+prêt, seul le fournisseur change dans la configuration. Obtenir ensuite 30 à 50 cas co-curés avec
+le clinicien. Si celui-ci reste indisponible, les \emph{case reports} en accès ouvert offrent une
+vérité terrain établie par des cliniciens --- 409 sur l'hyponatrémie, 1\,397 sur l'anémie, en
+licence ouverte --- au prix d'un biais de publication qu'il faudra documenter.
+
+\paragraph{Court terme.} Ajuster \texttt{EVIDENCE\_SCALE}, \texttt{ONTOLOGY\_WEIGHT} et
+\texttt{ELICITED\_WEIGHT} sur le jeu de calibration, ces trois paramètres étant aujourd'hui des
+placeholders. Faire valider les seuils des règles contextuelles par le clinicien. Trancher avec
+lui la question ouverte : une seule cause ancrable doit-elle déclencher une escalade ?
+
+\paragraph{Plus loin.} Étendre le périmètre au-delà des trois présentations, et faire tourner le
+protocole de consultation séquentielle à l'échelle. Ce protocole mesure ce que l'évaluation
+statique ne peut pas atteindre : si le moteur sait \textbf{quoi demander}, et s'il sait
+\textbf{s'arrêter}.
+
+\newpage

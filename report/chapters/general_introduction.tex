@@ -1,0 +1,75 @@
+% =============================================================================
+%  Introduction générale
+% =============================================================================
+\chapter*{Introduction générale}
+\phantomsection
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{Introduction générale}
+\thispagestyle{plain}
+
+Les modèles de langage atteignent aujourd'hui, sur des cas cliniques difficiles, des niveaux de
+performance diagnostique qui dépassent ceux de médecins généralistes évalués dans les mêmes
+conditions \cite{nori2025maidxo, tu2025amie}. Ce résultat, spectaculaire, masque un problème qui
+interdit l'usage clinique de ces systèmes : un différentiel diagnostique produit par un modèle de
+langage souffre de trois défauts simultanés.
+
+On ne sait pas \textbf{d'où vient} une affirmation --- le raisonnement est interne au modèle et
+ne renvoie à aucune source vérifiable. On ne sait pas \textbf{à quel point} le système y croit
+--- la confiance exprimée par un modèle de langage est notoirement sur-estimée et n'offre aucune
+garantie statistique. Et le système \textbf{répond toujours}, même lorsque les données fournies
+ne permettent objectivement pas de trancher. Un outil d'aide au diagnostic qui ne dit jamais
+« je ne sais pas » est, pour cette seule raison, dangereux \cite{wen2025abstention}.
+
+Ces trois manques ne sont pas des défauts d'implémentation des systèmes existants : ce sont des
+zones que la littérature de frontière a explicitement laissées vacantes. Ni MAI-DxO ni AMIE
+n'exposent de chaîne de preuve documentaire auditable ; MedAgents fait le choix assumé de se
+passer d'ancrage ; MedAgent-Pro introduit de la récupération mais sans contrainte de citation
+stricte ni calibration formelle. L'espace à occuper se situe donc entre une performance élevée
+mais opaque et une exigence d'auditabilité clinique qu'aucun de ces systèmes ne satisfait.
+
+\section*{Objectif du projet}
+
+Ce projet, réalisé dans le cadre du stage d'été 2026 chez DeepShift AI, construit un moteur
+d'analyse de cause racine qui transforme une image clinique structurée --- symptômes, résultats
+biologiques, antécédents, comorbidités --- en un \textbf{différentiel classé de causes racines},
+où chaque hypothèse porte trois attributs indissociables :
+
+\begin{itemize}[nosep, leftmargin=1.5em]
+  \item sa \textbf{chaîne de preuves} --- supportantes \emph{et} contradictoires --- chacune
+        citant un passage précis d'une base de connaissances vétée ;
+  \item une \textbf{confiance calibrée}, assortie d'un ensemble de prédiction à couverture
+        garantie ;
+  \item une \textbf{porte d'abstention} capable de refuser de répondre et d'escalader vers un
+        clinicien.
+\end{itemize}
+
+Le principe directeur du moteur est la \textbf{génération contrainte par citation} : toute
+affirmation portant sur une cause doit pointer un passage réellement récupéré. Une affirmation
+non ancrable est \emph{rejetée}, et non pas atténuée. Ce choix, qui paraît restrictif, est ce qui
+rend le différentiel auditable ligne à ligne par un médecin.
+
+\section*{Organisation du rapport}
+
+Le \textbf{chapitre~1} pose le cadre général : l'organisme d'accueil, la problématique clinique,
+le périmètre arrêté avec le médecin collaborateur et la méthodologie de travail suivie sur les
+huit semaines du stage.
+
+Le \textbf{chapitre~2} présente l'état de l'art exigé par le cahier des charges et positionne le
+projet par rapport aux systèmes de frontière, en établissant la matrice de traçabilité qui relie
+chaque choix de conception ultérieur à un enseignement de cette étude.
+
+Le \textbf{chapitre~3} décrit la conception et l'architecture du moteur : la machine à états
+LangGraph, ses sept n\oe uds, et les décisions de conception structurantes, chacune motivée par
+l'échec observé de l'alternative évidente.
+
+Le \textbf{chapitre~4} traite de la base de connaissances, de l'ontologie causale et des données
+d'évaluation, en détaillant les audits menés sur les deux jeux de données publics avant leur
+utilisation et la correction méthodologique du split qu'ils ont imposée.
+
+Le \textbf{chapitre~5} expose le protocole d'évaluation, les résultats obtenus, leur lecture
+honnête compte tenu de la taille d'échantillon, et les limites du travail.
+
+La \textbf{conclusion générale} revient sur ce que la démarche a produit --- en particulier sur
+les défauts qu'elle a interceptés et qu'aucun test ne signalait --- et dégage les perspectives.
+
+\newpage

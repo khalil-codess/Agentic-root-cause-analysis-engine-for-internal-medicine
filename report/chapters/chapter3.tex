@@ -1,0 +1,189 @@
+% =============================================================================
+%  Chapitre 3 — Conception et architecture du moteur
+% =============================================================================
+\chapter{Conception et architecture du moteur}
+
+\section*{Sommaire}
+\begin{center}
+\begin{tabular}{cl}
+  3.1 & \hyperref[sec:vue-ensemble]{Vue d'ensemble du pipeline} \\
+  3.2 & \hyperref[sec:noeuds]{Les sept n\oe uds de la machine à états} \\
+  3.3 & \hyperref[sec:composants]{Composants clés} \\
+  3.4 & \hyperref[sec:decisions]{Décisions de conception structurantes} \\
+\end{tabular}
+\end{center}
+
+\section*{Introduction}
+
+Ce chapitre décrit l'architecture du moteur et, surtout, la justifie. Les décisions rassemblées
+en \S\ref{sec:decisions} ont toutes été prises \emph{après} qu'une exécution réelle a montré que
+l'alternative évidente échouait --- c'est ce qui les rend transmissibles. Elles sont présentées
+avec le motif qui les a imposées, et non comme des préférences de conception.
+
+\vfill
+\newpage
+
+\section{Vue d'ensemble du pipeline}\label{sec:vue-ensemble}
+
+Le moteur reçoit un objet \texttt{PatientCase} validé par Pydantic --- symptômes, résultats
+biologiques, antécédents, comorbidités --- et produit un \texttt{RankedDifferential}. Entre les
+deux, une machine à états LangGraph enchaîne sept n\oe uds dont l'état complet est persisté par un
+\emph{checkpointer}, ce qui rend chaque exécution auditable a posteriori.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm and 0.9cm]
+    \node[phase] (hyp) {Génération d'hypothèses};
+    \node[phase, below=of hyp] (ret) {Récupération de preuves};
+    \node[phase, below=of ret] (wei) {Pondération des preuves};
+    \node[phase, below=of wei] (ref) {Raffinement (boucle bornée)};
+    \node[phase, below=of ref] (ran) {Classement};
+    \node[phase, below=of ran] (cal) {Calibration};
+    \node[phase, below=of cal] (abs) {Porte d'abstention};
+
+    \draw[arrow] (hyp) -- (ret);
+    \draw[arrow] (ret) -- (wei);
+    \draw[arrow] (wei) -- (ref);
+    \draw[arrow] (ref) -- (ran);
+    \draw[arrow] (ran) -- (cal);
+    \draw[arrow] (cal) -- (abs);
+    \draw[arrow] (ref.east) -- ++(1.5,0) |- (ret.east);
+
+    \node[draw=lbcblue, dashed, rounded corners, fit=(hyp)(abs),
+          inner sep=8pt, label={[font=\small\bfseries, text=lbcblue]above:Machine à états LangGraph --- état persisté}] {};
+
+    \node[left=2.4cm of wei, align=center, font=\small]
+      (kb) {\textbf{Base de connaissances}\\BGE-M3 $\rightarrow$ Qdrant\\1\,645 passages};
+    \node[left=2.4cm of ran, align=center, font=\small]
+      (onto) {\textbf{Ontologie causale}\\\texttt{networkx}\\109 n\oe uds, 118 arêtes};
+
+    \draw[arrow, dashed] (kb.east) -- (ret.west);
+    \draw[arrow, dashed] (onto.east) -- (wei.west);
+  \end{tikzpicture}
+  \caption{Pipeline du moteur : sept n\oe uds LangGraph, adossés à la base de connaissances
+           vétée et à l'ontologie causale.}
+  \label{fig:pipeline}
+\end{figure}
+
+Chacun des sept n\oe uds est une \textbf{fonction pure} \texttt{RCAState $\rightarrow$ dict},
+sans dépendance au framework d'orchestration. Cette contrainte, tenue dès la semaine~3, a deux
+effets pratiques : chaque n\oe ud est testable isolément sans monter de graphe, et la couche
+d'appel au modèle de langage est restée interchangeable --- un point décisif, comme le montrera
+le chapitre~5.
+
+\section{Les sept n\oe uds de la machine à états}\label{sec:noeuds}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{\texttt{hypothesis\_generation}} --- propose les causes racines candidates à
+        partir du tableau clinique, dans la liste fermée des 17 causes du périmètre.
+  \item \textbf{\texttt{evidence\_retrieval}} --- interroge la base de connaissances
+        \emph{par cause}, et non par une requête partagée. Ce choix s'est révélé indispensable :
+        une requête unique mélangeant plusieurs hypothèses ne récupérait pas les passages
+        discriminants.
+  \item \textbf{\texttt{evidence\_weighting}} --- classe chaque preuve en support ou en
+        contradiction, pondère, et \emph{élague} les causes dépourvues de toute preuve ancrée.
+  \item \textbf{\texttt{refinement}} --- boucle bornée qui relance une récupération ciblée quand
+        une hypothèse reste sous-documentée.
+  \item \textbf{\texttt{ranking}} --- ordonne le différentiel selon le score combiné.
+  \item \textbf{\texttt{calibration}} --- applique la prédiction conforme et mélange la
+        confiance verbalisée.
+  \item \textbf{\texttt{abstain\_gate}} --- applique quatre règles d'abstention et décide de
+        répondre ou d'escalader.
+\end{enumerate}
+
+\section{Composants clés}\label{sec:composants}
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\ttfamily}p{4.3cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{\normalfont Composant} & \textbf{Rôle} \\
+    \midrule
+    agent/citations.py & Supprime toute preuve non traçable et \textbf{réécrit} la citation
+                         depuis le passage réellement récupéré \\
+    calibration/scoring.py & Score borné dans $[0,1)$ à partir de deux canaux : les preuves
+                             récupérées \emph{et} les arêtes de l'ontologie \\
+    calibration/conformal.py & Prédiction conforme split (LAC), fittée \textbf{par
+                               présentation} \\
+    calibration/abstain.py & Quatre règles d'abstention, seuils ajustés sur données \\
+    ontology/findings.py & Le chaînon entre les données structurées et l'ontologie \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Composants clés du moteur et leur rôle.}
+  \label{tab:composants}
+\end{table}
+
+\section{Décisions de conception structurantes}\label{sec:decisions}
+
+Quatorze décisions sont documentées dans la documentation d'architecture du projet. Les cinq
+reprises ici sont celles qui changent le comportement observable du moteur.
+
+\subsection{Une cause réfutée reste dans le différentiel}
+
+La règle d'élagage ne supprime qu'une cause \textbf{sans aucune preuve ancrée}. Une cause qui ne
+porte que des preuves contradictoires est conservée, avec un score nul, en bas de liste.
+
+\paragraph{Motif.} L'énoncé « on a envisagé telle cause, et voici pourquoi on l'écarte » est un
+livrable de premier ordre --- c'est précisément ce qu'un clinicien doit pouvoir auditer. Une
+cause silencieusement supprimée est indiscernable d'une cause jamais envisagée.
+
+\subsection{Somme saturante plutôt que noisy-OR}
+
+Le score d'une cause combine support et contradiction selon
+\[
+  \text{score} = \operatorname{sat}(\text{support}) \times
+                 \bigl(1 - \operatorname{sat}(\text{contradiction})\bigr),
+  \qquad \operatorname{sat}(m) = \frac{m}{m+k}.
+\]
+
+Le noisy-OR, pourtant le choix classique pour combiner des preuves indépendantes, \textbf{sature
+trop vite} : trois preuves de poids 0,85 donnent 0,997, ce qui aplatit toutes les hypothèses bien
+étayées et détruit la discrimination du classement --- c'est-à-dire la raison d'être même d'un
+différentiel. La somme saturante donne 0,56 sur les mêmes entrées.
+
+La forme \textbf{multiplicative} est délibérée : une contradiction forte tire le score vers zéro
+proportionnellement, et ne peut pas être annulée en empilant du support.
+
+\subsection{Les flags biologiques sont aveugles au contexte}
+
+Une osmolalité urinaire à 420~mOsm/kg se situe dans la plage physiologique 50--1200, donc
+« normale ». Chez un patient hyponatrémique, elle est \textbf{inappropriément concentrée}, ce qui
+\emph{est} le critère du SIADH.
+
+Avant l'introduction de \texttt{ontology/findings.py}, la correspondance mesurée entre les
+résultats biologiques des cas et les \emph{findings} de l'ontologie était \textbf{nulle} : les
+forces d'arêtes curées par le clinicien ne servaient à rien. Les seuils de Schwartz-Bartter,
+tirés de la base de connaissances, établissent ce lien.
+
+\subsection{Le conformal est calibré par présentation}
+
+La garantie de couverture d'une prédiction conforme ne tient que si les ensembles de calibration
+et de test sont \textbf{échangeables}. Les cas de dyspnée issus de DDXPlus ne le sont pas avec
+des cas d'hyponatrémie : causes différentes, présentation différente, et \textbf{aucune donnée
+biologique}.
+
+Le calibrateur \textbf{refuse} donc une présentation sur laquelle il n'a pas été fitté, plutôt
+que de rendre un nombre sans garantie derrière. Ce refus est un comportement nominal, pas une
+erreur.
+
+\subsection{La confiance verbalisée est mélangée, jamais substituée}
+
+La confiance verbalisée par un modèle de langage est notoirement sur-estimée. Elle est donc
+\textbf{mélangée} au score dérivé avec un poids de 0,35 --- sous 0,5 délibérément, car le score
+dérivé est traçable jusqu'aux passages cités alors que la confiance élicitée ne l'est pas. Chaque
+cause est en outre notée \textbf{indépendamment}, et le modèle doit énoncer \textbf{ce qui le
+ferait changer d'avis}.
+
+\paragraph{Garde-fou.} Une cause dépourvue de preuve supportante ancrée \textbf{ne peut pas} être
+remontée dans le classement par la confiance élicitée. L'autoriser réintroduirait exactement la
+croyance non ancrée que le moteur est conçu pour éliminer.
+
+\section*{Conclusion}
+
+L'architecture tient en une règle : aucune affirmation ne survit sans passage cité, et aucun
+composant ne rend un nombre qu'il ne peut pas garantir. Le chapitre suivant décrit les données
+sur lesquelles cette architecture s'appuie --- et les audits qui en ont restreint l'usage.
+
+\newpage

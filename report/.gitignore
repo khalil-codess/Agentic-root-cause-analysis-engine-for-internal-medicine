@@ -1,0 +1,7 @@
+.vscode/
+
+# Upstream template documentation and sample reports - kept on disk for
+# reference, not part of this deliverable (examples/ alone is 18 MB).
+INSAT Report Notes.pdf
+INSAT Report Notes Latex.zip
+examples/

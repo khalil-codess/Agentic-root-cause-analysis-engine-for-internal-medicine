@@ -1,0 +1,38 @@
+% =============================================================================
+%  Résumé (Français)
+% =============================================================================
+\chapter*{Résumé}
+\thispagestyle{plain}
+
+Un différentiel diagnostique produit par un modèle de langage souffre de trois défauts qui le
+rendent inutilisable en clinique : on ne sait pas d'où vient une affirmation, on ne sait pas à
+quel point le système y croit, et il répond toujours, même quand les données ne permettent pas
+de trancher. Ce projet de stage, réalisé chez DeepShift AI, construit un moteur d'analyse de
+cause racine agentique qui transforme une image clinique structurée en un différentiel classé de
+causes racines, où chaque hypothèse porte sa chaîne de preuves --- supportantes \emph{et}
+contradictoires --- avec citations en ligne vers une base de connaissances vétée, une confiance
+calibrée, et une porte d'abstention capable de refuser de répondre et d'escalader.
+
+Le moteur est une machine à états LangGraph de sept n\oe uds, adossée à une base de connaissances
+de 1\,645 passages indexés par BGE-M3 et Qdrant, et à une ontologie causale de 109 n\oe uds et
+118 arêtes dont les identifiants de concepts UMLS ont été validés par un clinicien. Le principe
+directeur est la génération contrainte par citation : toute affirmation sur une cause doit
+pointer un passage réellement récupéré, et une affirmation non ancrable est rejetée plutôt
+qu'atténuée. La calibration combine une prédiction conforme split, fittée par présentation
+clinique, à une confiance verbalisée qui est mélangée au score dérivé, jamais substituée à lui.
+
+Le moteur est comparé à une baseline mono-prompt et à une baseline de récupération seule sur
+douze case reports publiés en accès ouvert. Les trois runners ont tourné sans échec ; les
+chiffres rapportés sont explicitement sous-puissants et ont été produits avec un modèle de
+substitution, ce que le harness d'évaluation estampille lui-même. La contribution défendue ici
+est donc méthodologique : un split conscient des quasi-doublons qui a supprimé 69 fuites entre
+calibration et test, un audit des deux jeux de données publics avant usage, et une discipline
+systématique de mutation testing --- un ensemble de pratiques qui a intercepté six défauts dont
+aucun ne levait d'erreur et dont chacun aurait produit un chiffre faux dans ce rapport.
+
+\vspace{1em}
+\noindent\textbf{Mots-clés :} analyse de cause racine, raisonnement agentique, génération
+augmentée par récupération, génération contrainte par citation, prédiction conforme, abstention,
+aide à la décision clinique, LangGraph.
+
+\newpage

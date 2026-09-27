@@ -1,0 +1,233 @@
+% =============================================================================
+%  Chapitre 2 — État de l'art et positionnement
+% =============================================================================
+\chapter{État de l'art et positionnement}
+
+\section*{Sommaire}
+\begin{center}
+\begin{tabular}{cl}
+  2.1 & \hyperref[sec:agentique]{Raisonnement diagnostique agentique} \\
+  2.2 & \hyperref[sec:multiagent]{Frameworks multi-agents médicaux} \\
+  2.3 & \hyperref[sec:abstention]{Abstention et calibration sous incertitude} \\
+  2.4 & \hyperref[sec:benchmarks]{Benchmarks et données} \\
+  2.5 & \hyperref[sec:positionnement]{Synthèse comparative et positionnement} \\
+\end{tabular}
+\end{center}
+
+\section*{Introduction}
+
+Le cahier des charges impose une phase d'étude préalable à toute écriture de code, avec une
+exigence explicite : \emph{« chaque choix de conception que vous ferez ensuite doit référencer
+cette note »}. Ce chapitre reprend cette étude. Il ne se contente pas de décrire les systèmes de
+frontière : il isole, pour chacun, la \textbf{limite structurante} qui justifie une décision de
+conception du moteur, et récapitule cette correspondance dans la matrice de traçabilité du
+\autoref{tab:tracabilite}.
+
+\vfill
+\newpage
+
+\section{Raisonnement diagnostique agentique}\label{sec:agentique}
+
+\subsection{MAI-DxO --- l'orchestrateur de référence pour les rôles}
+
+MAI-DxO \cite{nori2025maidxo} est un orchestrateur \emph{model-agnostic} qui simule un panel de
+médecins virtuels sur une boucle de diagnostic séquentiel. Le benchmark associé, SDBench,
+transforme 304 cas difficiles des \emph{Clinicopathological Conferences} du NEJM en consultations
+pas-à-pas : l'agent démarre sur un résumé bref et doit itérativement poser des questions,
+commander des examens, ou s'engager sur un diagnostic. Un agent \emph{Gatekeeper} ne révèle que
+l'information explicitement demandée, en fabriquant des résultats synthétiques plausibles pour
+éviter qu'une absence de réponse ne devienne elle-même un indice.
+
+Cinq rôles structurent le panel, et leur découpage est directement transposable en n\oe uds d'une
+machine à états :
+
+\begin{itemize}[nosep, leftmargin=1.5em]
+  \item \textbf{Dr.~Hypothesis} maintient un différentiel pondéré, mis à jour bayésiennement ;
+  \item \textbf{Dr.~Test-Chooser} sélectionne les examens qui discriminent le mieux entre
+        hypothèses ;
+  \item \textbf{Dr.~Challenger} joue l'avocat du diable : il repère le biais d'ancrage, cherche
+        activement les preuves contradictoires et propose des examens susceptibles de falsifier
+        l'hypothèse dominante ;
+  \item \textbf{Dr.~Stewardship} impose une discipline de coût sans écarter d'emblée un examen
+        cher ;
+  \item \textbf{Dr.~Checklist} assure un contrôle qualité silencieux.
+\end{itemize}
+
+Les résultats rapportés situent les généralistes à 19,9~\% de diagnostics corrects pour un coût
+moyen de 2\,963~\$ par cas, le modèle o3 seul à 78,6~\% pour 7\,850~\$, et MAI-DxO en position
+Pareto-dominante, jusqu'à \textbf{85,5~\%} en ensemble --- un gain reproduit sur plusieurs
+familles de modèles.
+
+\paragraph{Limite structurante.} MAI-DxO \textbf{n'expose aucune chaîne de preuve documentaire
+vérifiable}. Le différentiel s'appuie sur le raisonnement interne du panel, jamais sur une
+citation traçable. C'est précisément le vide que la génération contrainte par citation vient
+combler.
+
+\subsection{AMIE --- le raisonnement plutôt que la collecte}
+
+AMIE \cite{tu2025amie} est un agent conversationnel optimisé pour l'anamnèse, entraîné par
+\emph{self-play} à deux boucles : une boucle interne où un critique raffine le comportement du
+médecin virtuel, et une boucle externe de réinjection dans le fine-tuning. L'inférence se fait en
+trois étapes --- analyse, réponse, raffinement.
+
+L'évaluation est une étude randomisée en double aveugle de type OSCE : 159 scénarios, 20
+généralistes comparés à AMIE. AMIE ressort supérieur sur 30 des 32 axes évalués par des
+cliniciens et 25 des 26 axes évalués par les patients-acteurs.
+
+\paragraph{Fait déterminant pour ce projet.} Même lorsqu'on fournit à AMIE les transcriptions
+produites par les généralistes, son extraction du différentiel reste supérieure : \textbf{le gain
+vient du raisonnement, pas de la collecte d'information}. Ce constat valide le choix du cahier
+des charges de partir d'une image clinique déjà structurée plutôt que de chercher à résoudre le
+dialogue patient--médecin.
+
+\paragraph{Limites.} Le chat synchrone est peu représentatif de la pratique, la verbosité y est
+facilement confondue avec l'empathie, 149 des 159 scénarios supposent un état pathologique déjà
+confirmé, et --- comme MAI-DxO --- aucune chaîne d'évidence auditable n'est produite.
+
+\section{Frameworks multi-agents médicaux}\label{sec:multiagent}
+
+\subsection{MedAgents}
+
+MedAgents \cite{tang2024medagents} est un framework zero-shot, sans fine-tuning ni récupération,
+organisé en cinq étapes : rassemblement d'experts, propositions par persona, synthèse,
+consultation collaborative par vote itératif jusqu'au consensus, puis décision finale.
+
+Son enseignement est contre-intuitif et structurant : \textbf{la chaîne de raisonnement seule
+peut dégrader la performance} en médecine zero-shot, le modèle hallucinant un raisonnement sur
+une connaissance insuffisante. L'analyse d'erreur le confirme --- 77~\% des erreurs proviennent
+d'une connaissance de domaine manquante ou mal récupérée, contre 8~\% seulement imputables au
+raisonnement. Ce qui manque n'est donc pas davantage de rôles, mais un ancrage documentaire
+fiable, que MedAgents choisit explicitement de ne pas mettre en place.
+
+\subsection{MedAgent-Pro --- le pattern le plus proche de la cible}
+
+MedAgent-Pro \cite{wang2025medagentpro} organise un raisonnement hiérarchique à deux niveaux : au
+niveau \emph{maladie}, un agent de récupération génère un plan diagnostique aligné sur des
+recommandations récupérées ; au niveau \emph{patient}, des agents spécialisés par modalité
+alimentent un agent de raisonnement qui forme les hypothèses, avec une vérification réflexive à
+chaque étape.
+
+C'est le système publié le plus proche de l'architecture visée --- décomposition en rôles, plan
+établi avant le raisonnement patient-spécifique, ancrage par récupération --- \textbf{mais sans
+contrainte de citation stricte ni calibration formelle}.
+
+\section{Abstention et calibration sous incertitude}\label{sec:abstention}
+
+Le survey de référence sur l'abstention dans les modèles de langage \cite{wen2025abstention}
+ouvre sur un avertissement qui tient lieu d'exigence de sécurité pour ce projet :
+\emph{« un outil d'aide au diagnostic qui ne dit jamais \guillemotleft~je ne sais pas~\guillemotright{}
+n'est pas sûr »}. Il formalise la décision d'abstention selon trois perspectives : la
+\textbf{répondabilité de la question} (ambiguë, incomplète, hors champ), la \textbf{connaissance
+réelle du modèle} au-delà de sa confiance apparente, et les \textbf{valeurs humaines} --- faut-il
+répondre.
+
+Au stade de l'inférence, qui est le plus actionnable ici, trois familles de méthodes convergent :
+le traitement de l'entrée (détection d'ambiguïté), le traitement interne (incertitude par entropie
+ou logits, \textbf{calibration formelle par prédiction conforme} \cite{angelopoulos2023conformal},
+cohérence par échantillonnage) et le traitement de la sortie (auto-évaluation, collaboration
+générateur/juge). Le cahier des charges retient précisément la combinaison prédiction conforme et
+confiance verbalisée.
+
+Le survey fournit également des métriques réutilisables en complément d'ECE, de Brier et de la
+courbe risque--couverture : la \emph{Reliable Accuracy}, l'\emph{Effective Reliability} et
+l'\emph{Over-conservativeness Score}. Elles capturent le compromis entre le coût d'une erreur et
+le coût d'une abstention, qu'aucune mesure d'exactitude seule ne révèle.
+
+\section{Benchmarks et données}\label{sec:benchmarks}
+
+\subsection{AgentClinic}
+
+AgentClinic \cite{schmidgall2024agentclinic} évalue un agent \emph{doctor} en interaction
+séquentielle avec des agents \emph{patient} et \emph{measurement} simulés. Son résultat central
+conditionne tout protocole d'évaluation sérieux : \textbf{les benchmarks de questions-réponses
+statiques surestiment fortement la compétence clinique réelle} --- les mêmes questions, posées en
+format séquentiel, font chuter la précision jusqu'à un dixième de la précision statique.
+
+\subsection{DDXPlus}
+
+DDXPlus \cite{tchango2022ddxplus} fournit environ 1,3~million de patients synthétiques, 49
+pathologies, 110 symptômes et 113 antécédents, avec un différentiel de référence. Le cahier des
+charges le désigne comme le backbone structuré du projet et comme la seule source mobilisable
+sans procédure d'accès dès la première semaine. Le chapitre~4 montre que son usage a dû être
+sévèrement restreint après audit.
+
+\section{Synthèse comparative et positionnement}\label{sec:positionnement}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{2.4cm} X X X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Système} & \textbf{Décomposition de rôles} & \textbf{Ancrage documentaire} &
+    \textbf{Calibration / abstention} \\
+    \midrule
+    MAI-DxO & 5 rôles (Hypothesis, Test-Chooser, Challenger, Stewardship, Checklist) &
+              Aucun --- raisonnement interne, non traçable &
+              Seuil de certitude interne, non calibré \\
+    AMIE & 4 rôles en self-play & Aucun --- dialogue, pas de citation &
+           Confiance interne, non exposée \\
+    MedAgents & 5 étapes, experts générés dynamiquement &
+                Explicitement absent (choix assumé) & Aucune \\
+    MedAgent-Pro & 2 niveaux (maladie, patient) et vérification réflexive &
+                   Récupération sur recommandations, sans citation stricte &
+                   Aucune calibration formelle \\
+    AgentClinic & doctor / patient / measurement & Sans objet (benchmark) & Sans objet \\
+    \textbf{Ce projet} & Génération, rôle contradicteur et porte d'abstention, sur LangGraph &
+    \textbf{Citation obligatoire (BGE-M3 et Qdrant) et ontologie causale UMLS} &
+    \textbf{Conforme, confiance verbalisée et escalade clinicien} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Synthèse comparative des systèmes étudiés.}
+  \label{tab:synthese}
+\end{table}
+
+Le projet n'est pas un concurrent de frontière sur la précision brute. Il \textbf{occupe l'espace
+vacant} entre une performance élevée mais opaque --- celle de MAI-DxO et d'AMIE --- et une
+exigence d'auditabilité clinique que ni l'un ni l'autre ne satisfait.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{1.3cm} X X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Étape} & \textbf{Choix de conception} & \textbf{Justifié par} \\
+    \midrule
+    S1 & Périmètre restreint à trois présentations &
+         \S\ref{sec:agentique} (MAI-DxO validé sur cas ciblés) ;
+         \S\ref{sec:benchmarks} (DDXPlus limité à 49 pathologies) \\
+    S2 & Base de connaissances vétée et ontologie causale support/contredit &
+         \S\ref{sec:agentique} et \S\ref{sec:multiagent} (pas de chaîne auditable) ;
+         77~\% des erreurs dues à un ancrage insuffisant \\
+    S3 & Boucle LangGraph avec citation obligatoire &
+         Rôles MAI-DxO ; plan maladie puis patient de MedAgent-Pro ;
+         raisonnement seul hallucine sans ancrage \\
+    S4 & Différentiel explicable de bout en bout ; cas synthétiques vétés &
+         DDXPlus comme backbone ; vérification réflexive de MedAgent-Pro \\
+    S5 & Pondération support/contredit et confiance calibrée par hypothèse &
+         Rôle Dr.~Challenger (recherche active de contre-preuves) ;
+         \S\ref{sec:abstention} \\
+    S6 & Porte d'abstention et d'escalade &
+         \S\ref{sec:abstention} : cadre à trois perspectives, ne pas se limiter à la
+         confiance verbalisée \\
+    S7 & Évaluation : top-k, ECE, Brier, risque--couverture, qualité d'abstention &
+         AgentClinic (statique contre séquentiel) ; métriques R-Acc, ER, ARSP \\
+    S8 & Baselines à battre : mono-prompt et récupération seule &
+         Orchestration supérieure au prompt simple ; collaboration seule sans ancrage \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Matrice de traçabilité : chaque choix de conception référencé à l'étude.}
+  \label{tab:tracabilite}
+\end{table}
+
+\section*{Conclusion}
+
+L'étude de l'état de l'art fixe trois points d'appui pour la suite : partir d'une image clinique
+structurée est légitime, l'ancrage documentaire est le levier principal de correction des
+erreurs, et l'abstention doit être traitée comme un mécanisme calibré et non comme un seuil sur
+une confiance déclarée. Le chapitre suivant traduit ces trois points en architecture.
+
+\newpage

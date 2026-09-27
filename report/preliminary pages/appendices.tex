@@ -1,0 +1,75 @@
+% =============================================================================
+%  Annexes
+% =============================================================================
+\chapter*{Annexes}
+\phantomsection
+\addcontentsline{toc}{chapter}{Annexes}
+\markboth{Annexes}{Annexes}
+\thispagestyle{plain}
+
+% ── Annexe A ──────────────────────────────────────────────────────────────────
+\setcounter{figure}{0}
+\setcounter{table}{0}
+\setcounter{lstlisting}{0}
+\renewcommand{\thefigure}{A.\arabic{figure}}
+\renewcommand{\thetable}{A.\arabic{table}}
+\renewcommand{\thelstlisting}{A.\arabic{lstlisting}}
+
+\section*{Annexe A : documentation technique du projet}
+\phantomsection
+\label{app:a}
+\addcontentsline{toc}{section}{Annexe A : documentation technique du projet}
+
+Le dépôt du projet contient la documentation détaillée dont ce rapport est la synthèse.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{>{\ttfamily}p{5.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{\normalfont Document} & \textbf{Contenu} \\
+    \midrule
+    docs/architecture.md & Architecture détaillée et les quatorze décisions de conception
+                           justifiées \\
+    docs/journal\_de\_bord.md & Journal de construction, dix-huit composants \\
+    docs/sota\_note.md & Note d'état de l'art et matrice de traçabilité \\
+    docs/scope\_reasoning\_schema.md & Périmètre clinique et schéma de raisonnement du
+                                      clinicien \\
+    docs/kb\_curation\_guide.md & Procédure de curation de la base de connaissances \\
+    outputs/eval\_final.json & Rapport d'évaluation brut, avec manifeste de split \\
+    outputs/eval\_ddxplus.json & Rapport d'évaluation sur le corpus DDXPlus restreint \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Documentation technique disponible dans le dépôt du projet.}
+  \label{tab:annexe-docs}
+\end{table}
+
+\paragraph{Pièce à joindre.} La trace écrite de l'accord de l'encadrant sur la substitution de la
+base de connaissances (\S\ref{sec:kb}) doit accompagner ce rapport.
+
+\newpage
+
+% ── Annexe B ──────────────────────────────────────────────────────────────────
+\section*{Annexe B : garanties de reproductibilité}
+\phantomsection
+\label{app:b}
+\addcontentsline{toc}{section}{Annexe B : garanties de reproductibilité}
+
+Les garanties suivantes sont tenues par le code et vérifiables sans accès à un service externe.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Graines fixées} --- toute opération stochastique du harness est amorcée par une
+        graine enregistrée dans le rapport de sortie (graine 42 pour les runs présentés).
+  \item \textbf{Identifiants dérivés du contenu} --- l'identifiant d'un cas est calculé à partir
+        de son contenu, de sorte qu'un cas modifié ne peut pas passer pour le cas d'origine.
+  \item \textbf{Manifeste de split enregistré} --- la composition exacte des moitiés calibration
+        et test figure dans le rapport JSON, ce qui interdit un découpage choisi après coup.
+  \item \textbf{259 tests hors-ligne} --- exécutés en environ quatre secondes, sans clé d'API ni
+        service externe, et validés par mutation testing.
+  \item \textbf{Estampillage automatique} --- tout rapport produit avec un modèle autre que celui
+        imposé porte la bannière \texttt{DEVELOPMENT RUN}, et tout run sous le seuil de puissance
+        porte la bannière \texttt{UNDERPOWERED}.
+\end{itemize}
+
+\newpage
