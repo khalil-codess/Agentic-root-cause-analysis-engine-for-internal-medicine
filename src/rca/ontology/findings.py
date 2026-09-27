@@ -4,8 +4,15 @@ This is the missing link between the case schema and the causal ontology. Withou
 it the curated edge strengths in presentations.yaml are dead weight: nothing maps
 a patient's labs onto the findings those edges are keyed by.
 
-Two problems it solves
-----------------------
+Three problems it solves
+------------------------
+0. **Fields the ontology keys on but nothing read.** `findings_for` is the entry
+   point; `findings_from_labs` answers only about labs. The ontology also defines
+   `diuretic_use`, whose curated edge was dead because `PatientCase.medications`
+   was never mapped onto it. Note that `pmh`, `comorbidities` and `hpi` are still
+   unmapped, so history and examination findings (`cardiac_history`, `oedema`,
+   `smoking_history`, ...) remain unreachable — a known gap, not a solved one.
+
 1. **Vocabulary drift.** The ontology and the case schema were authored
    separately: `plasma_osmolality` vs `serum_osmolality`, `cortisol` vs
    `morning_cortisol`. Measured overlap before this module: **zero**. `ALIASES`
@@ -84,8 +91,74 @@ CONTEXTUAL_RULES: dict[str, list[Rule]] = {
 }
 
 
+# Medication classes the curated ontology actually keys on.
+#
+# `finding:diuretic_use` carries a clinician-assigned edge (supports
+# Hypovolaemic hyponatraemia, strength 0.6) and was unreachable: `PatientCase`
+# has carried `medications` all along, but nothing mapped it onto a finding, so
+# a patient on hydrochlorothiazide -- the textbook drug cause of hyponatraemia --
+# produced no diuretic finding and the edge never fired. Same defect as the one
+# already fixed for labs: the clinician's weights sitting unused because the data
+# never reached them.
+#
+# Only diuretics are listed because `diuretic_use` is the only medication finding
+# the ontology defines. Adding drug classes here without a matching curated edge
+# would emit findings that match nothing.
+#
+# LIMITATION, stated rather than half-solved: this is substring matching over
+# free text and it does not read negation or tense. "stopped furosemide last
+# month" matches. Medication lists in this corpus are drug names, not prose, so
+# the trade is acceptable -- but a false positive here adds support for
+# hypovolaemic hyponatraemia, so it is a clinical assertion like any threshold in
+# CONTEXTUAL_RULES and belongs in the same clinician review.
+MEDICATION_FINDINGS: dict[str, tuple[str, ...]] = {
+    "diuretic_use": (
+        "diuretic",
+        # thiazide and thiazide-like
+        "hydrochlorothiazide", "chlortalidone", "chlorthalidone", "indapamide",
+        "bendroflumethiazide", "metolazone",
+        # loop
+        "furosemide", "frusemide", "bumetanide", "torasemide", "torsemide",
+        # potassium-sparing / aldosterone antagonist
+        "spironolactone", "eplerenone", "amiloride", "triamterene",
+        # carbonic anhydrase inhibitor
+        "acetazolamide",
+    ),
+}
+
+
 def _canonical(lab_name: str) -> str:
     return ALIASES.get(lab_name, lab_name)
+
+
+def findings_from_medications(case: PatientCase) -> set[str]:
+    """Ontology finding ids implied by the case's medication list."""
+    text = " ".join(case.medications).lower()
+    return {
+        finding
+        for finding, terms in MEDICATION_FINDINGS.items()
+        if any(term in text for term in terms)
+    }
+
+
+def findings_for(case: PatientCase) -> set[str]:
+    """Every ontology finding this case implies, across all its structured fields.
+
+    This is what the ontology should be asked about. `findings_from_labs` answers
+    only half the question, and asking only half is what left the medication edges
+    dead.
+    """
+    found = findings_from_labs(case) | findings_from_medications(case)
+
+    # `urine_sodium_high_no_diuretic` exists as a separate node precisely because
+    # the plain finding does not mean the same thing on a diuretic: thiazides
+    # raise urine sodium, so a high value stops being evidence of anything else.
+    # It is derivable only now that diuretic status is known -- before this, the
+    # node was unreachable and the "no_diuretic" half of its name was unchecked.
+    if "urine_sodium_high" in found and "diuretic_use" not in found:
+        found.add("urine_sodium_high_no_diuretic")
+
+    return found
 
 
 def findings_from_labs(case: PatientCase) -> set[str]:
@@ -125,7 +198,7 @@ def matched_findings(case: PatientCase, cause: str) -> list[tuple[str, str, floa
     from rca.ontology.build import load_ontology
     from rca.ontology.graph import edges_for_cause
 
-    present = findings_from_labs(case)
+    present = findings_for(case)
     return [
         (finding, polarity, strength)
         for finding, polarity, strength in edges_for_cause(
