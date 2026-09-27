@@ -214,6 +214,20 @@ risque nul et une valeur nulle ; seul un lift franchement positif justifie la po
 
 ## 6. Résultats
 
+Deux exécutions sont rapportées, sur **deux corpus qui ne mesurent pas la même chose**.
+La seconde ne remplace pas la première : elle achète de la puissance statistique en
+perdant les deux tiers du périmètre clinique et la totalité de la biologie.
+
+| | §6.1 — Case reports | §6.2 — DDXPlus |
+|---|---|---|
+| Cas (calibration / test) | 12 (5 / 7) | 64 (32 / 32) |
+| Présentations | les 3 | dyspnée seule |
+| Valeurs biologiques | oui, réelles | **aucune** |
+| Différentiel de référence | non | oui |
+| Puissance | sous-puissant | au-dessus du seuil |
+
+### 6.1 Case reports publiés — réaliste, sous-puissant
+
 **Corpus** : 12 cas issus de case reports publiés en accès ouvert (PMC), couvrant les
 trois présentations, split 5 cas de calibration / 7 cas de test (seed 42, fitté sur la
 calibration uniquement — voir §5). **Modèle** : `google:gemini-3.5-flash-lite` — le rapport
@@ -299,6 +313,101 @@ se déclenchent tous correctement en conditions réelles, pas seulement sous moc
 
 Rapport complet : `outputs/eval_final.json`.
 
+### 6.2 DDXPlus — puissant, mais dyspnée seule et sans biologie
+
+**Corpus** : 64 cas DDXPlus, split **32 calibration / 32 test** (seed 42), même modèle
+`google:gemini-3.5-flash-lite`. 192 exécutions de cas, 107 minutes, **0 échec**.
+Rapport complet : `outputs/eval_powered_ddxplus.json`.
+
+Ce run a été lancé pour une raison précise : franchir le seuil d'interprétabilité que le
+harness lui-même impose. Les deux changements structurels qui en découlent comptent
+davantage que les chiffres d'exactitude.
+
+**La bannière `UNDERPOWERED` ne se déclenche plus.** 32 cas de test contre un seuil de 30.
+
+**La prédiction conforme produit une garantie, pour la première fois du projet.**
+
+| Runner | qhat (dyspnée) | présentations dégénérées | n calibration |
+|---|---:|---|---:|
+| RCA | 0,833 | *(aucune)* | 32 |
+| `single_prompt` | 0,855 | *(aucune)* | 32 |
+| `retrieval_only` | 0,815 | *(aucune)* | 32 |
+
+Tous les rapports précédents portaient `qhat: null` sur les trois présentations. Le
+calibrateur n'était pas cassé : il **refusait** de garantir une couverture sur 2 cas quand
+le minimum est de 9 (`ceil(1/alpha) − 1`, §3.4). Avec 32, il fonctionne comme conçu. Un
+composant imposé par le brief passe donc de « ne produit rien » à « produit une garantie ».
+
+| Métrique | RCA | single_prompt | retrieval_only |
+|---|---:|---:|---:|
+| Cas de test | 32 | 32 | 32 |
+| Top-1 accuracy | 0,844 | **0,875** | 0,781 |
+| Top-3 accuracy | 0,906 | 1,000 | 1,000 |
+| DDx recall | 0,668 | 0,881 | **0,964** |
+| ECE | 0,570 | 0,547 | 0,485 |
+| Brier | 0,560 | 0,530 | 0,565 |
+| AURC | 0,020 | 0,096 | 0,114 |
+| Couverture (répond) | 0,938 | 1,000 | 1,000 |
+| Risque si répond | 0,100 | 0,125 | 0,219 |
+| Risque si défère | **1,000** | — | — |
+| Lift d'abstention | **+0,900** | −0,125 | −0,219 |
+
+#### Le résultat de sécurité
+
+Le moteur a déféré sur **2 cas sur 32**, et **les deux auraient été mal répondus** : risque
+0,100 quand il s'engage, 1,000 quand il défère, soit un lift de **+0,900**. Aucune des deux
+baselines n'a jamais déféré, et toutes deux affichent un lift négatif.
+
+C'est la porte d'abstention faisant exactement ce pour quoi elle est construite, sur un
+corpus jamais vu. La réserve à énoncer avec le chiffre : il repose sur **2 cas déférés**.
+La direction est celle qu'on espérait ; l'ampleur n'est pas estimable.
+
+#### Les deux résultats qui ne favorisent pas le moteur
+
+Ils sont ici, pas en note de bas de page.
+
+**Top-1 : le moteur perd, et cela ne veut rien dire.** 0,844 contre 0,875 pour
+`single_prompt`. Or 1/32 = 0,031, et l'écart *est* de 0,031 : **exactement un cas**.
+Franchir n = 30 a supprimé la bannière, cela n'a pas rendu interprétable une différence
+d'un cas. Ni victoire ni défaite ne doit être revendiquée ici.
+
+**DDx recall : le moteur perd nettement, et cela veut dire quelque chose.** 0,668 contre
+0,964 pour `retrieval_only` — 0,3 d'écart, bien trop pour un cas isolé. Le mécanisme le
+plus plausible est la conception elle-même : `evidence_weighting` **élague les causes sans
+preuve ancrée** (§3.1), or DDXPlus ne contient **aucune valeur biologique** (§4.1) et la
+base de connaissances s'indexe précisément sur des seuils biologiques. Le moteur rend donc
+des différentiels plus courts, et le recall en souffre.
+
+Autrement dit : l'ancrage se comporte comme spécifié, sur un corpus incapable de
+l'alimenter. Ce n'est pas un contre-argument à la conception, mais c'est une **limite réelle
+du périmètre où elle s'applique**, et elle doit être présentée comme telle.
+
+**ECE et Brier restent médiocres** pour les trois runners (0,485–0,570 / 0,530–0,565). La
+calibration n'est pas résolue par la puissance statistique. Les trois paramètres
+`EVIDENCE_SCALE`, `ONTOLOGY_WEIGHT` et `ELICITED_WEIGHT` restent des placeholders (§7) —
+mais pour la première fois, les 32 cas de calibration permettraient de les ajuster.
+
+#### Protocole de consultation AgentClinic — premiers chiffres
+
+Le protocole séquentiel, jusqu'ici implémenté et testé mais branché à aucun harness,
+produit enfin une mesure (`--sequential`, 3 cas, budget 4 questions) :
+
+| Métrique | Valeur |
+|---|---:|
+| Convergence (le moteur s'engage) | 1,000 |
+| Exactitude | 0,667 |
+| Exactitude quand engagé | 0,667 |
+| Questions posées en moyenne | 1,33 |
+
+Sur 3 cas, c'est anecdotique. Ce qui change n'est pas le chiffre mais le fait qu'il
+existe : un composant imposé par le brief ne mesurait rien.
+
+#### Portée de ce run
+
+DDXPlus est **restreint à la dyspnée** et dépourvu de biologie (§4.1). L'hyponatrémie et
+l'anémie restent donc à **n = 7**, avec les calibrateurs dégénérés du §6.1. La puissance
+gagnée couvre **une présentation sur trois**.
+
 ---
 
 ## 7. Limites
@@ -313,9 +422,12 @@ ligne. **Tout rapport produit dans ces conditions est estampillé
 `DEVELOPMENT RUN — must not be reported as headline results` par le code lui-même.**
 
 **Aucun cas co-curé clinicien.** Le brief réserve les métriques headline à des cas
-co-curés ; un seul cas de démonstration existe. Les chiffres présentés portent donc sur
-des cas DDXPlus, qui sont synthétiques et dépourvus de biologie. Le clinicien a validé
-les 17 correspondances UMLS mais n'a pas été disponible pour la curation de cas.
+co-curés ; un seul cas de démonstration existe. Les chiffres présentés reposent donc sur
+deux replis, chacun avec son défaut : les case reports du §6.1 sont de vrais patients avec
+de vraies valeurs biologiques, mais publiés **parce qu'ils sont inhabituels** — biais de
+publication à reporter avec toute métrique ; les cas DDXPlus du §6.2 sont synthétiques,
+dépourvus de biologie et limités à la dyspnée. Le clinicien a validé les 17
+correspondances UMLS mais n'a pas été disponible pour la curation de cas.
 
 **Base de connaissances substituée.** MSD/Merck étant sous copyright, la base repose sur
 StatPearls (relu par des cliniciens) et Wikipedia. Substitution **validée par
@@ -331,9 +443,33 @@ eux, sont fittés sur données avec vérification de généralisation.
 clinique. Ceux de l'hyponatrémie viennent des critères de Schwartz-Bartter cités dans la
 base ; les autres sont conventionnels.
 
-**Contrainte de quota.** Le tier gratuit plafonne à 20 requêtes par jour et par modèle,
-soit environ 4 cas/jour pour le moteur. C'est une contrainte de dimensionnement de
-l'évaluation, et elle explique la taille des runs présentés.
+**Seuils médicamenteux à valider.** La liste de classes de `MEDICATION_FINDINGS`
+(thiazidiques, diurétiques de l'anse, épargneurs potassiques, acétazolamide) est une
+assertion clinique au même titre que les seuils ci-dessus. L'appariement est par
+sous-chaîne et **ne lit pas la négation** : « furosémide arrêté le mois dernier »
+déclenche `diuretic_use`, donc 0,6 de support pour l'hyponatrémie hypovolémique.
+Acceptable sur des listes de médicaments, fragile sur du texte libre.
+
+**Le quota est un plafond par minute, pas par jour — et il dépend du modèle.** La version
+précédente de ce rapport annonçait « 20 requêtes par jour et par modèle, soit ~4 cas/jour ».
+La mesure ne le confirme pas :
+
+| Modèle | Charge | Throttling observé |
+|---|---|---|
+| `gemini-3.5-flash-lite` | ~96 appels en 24 min (§6.1) | **0** |
+| `gemini-3.5-flash-lite` | ~500-600 appels en 107 min (§6.2) | **5**, tous absorbés par les retries |
+| `gemini-3.6-flash` | 1er cas d'une évaluation | **2 immédiats**, ~60 s de délai demandé chacun |
+
+Le facteur limitant est donc un débit par minute qui **varie fortement d'un modèle à
+l'autre** : le palier « lite » est le permissif. C'est ce qui a dimensionné les runs
+présentés, et c'est pourquoi le run puissant du §6.2 tourne sur `flash-lite` et non sur le
+modèle le plus capable accessible.
+
+**Ce qui n'atteint toujours pas l'ontologie.** `ontology/findings.py` lit désormais les
+labos *et* les médicaments, mais ni `pmh`, ni `comorbidities`, ni `hpi`. Une vingtaine de
+findings curés — `cardiac_history`, `oedema`, `smoking_history`, `orthopnoea`, `fever` —
+restent donc inatteignables, et leurs arêtes pondérées inutilisées, exactement comme
+`diuretic_use` avant sa correction.
 
 ---
 
@@ -349,6 +485,10 @@ dans ce rapport.
 | **69 fuites** entre calibration et test | Des métriques gonflées, seuils évalués sur les copies des cas ayant servi à les fitter |
 | ECE calculée via `max()` au lieu du top-1 | La justesse d'une cause comparée à la confiance d'une autre |
 | Requête de récupération polluée | Le passage diagnostique du SIADH **jamais récupéré** ; corrigé, il passe au rang 1 |
+| Arête `diuretic_use` **morte** : `medications` partait dans le prompt sans jamais atteindre l'ontologie | Un patient sous hydrochlorothiazide — cause médicamenteuse manuelle de l'hyponatrémie — ne contribuait rien par le chemin pondéré ; l'arête curée à 0,6 n'avait jamais servi |
+| `is_mandated` testait le **fournisseur**, pas le modèle | Un run sur Haiku estampillé « modèle imposé », ses chiffres admis comme résultats principaux sous une garantie réservée à Opus |
+| La porte `require_mandated_model` et l'estampille du rapport **se contredisaient** | Le même run passait la porte comme « reportable » et était enregistré `is_mandated: false` : l'un des deux mentait au lecteur |
+| Aucun timeout sur les appels au modèle | Un appel suspendu bloquait un run entier indéfiniment — la politique de retry réagit aux erreurs, et une socket muette n'en lève aucune |
 | Ontologie déconnectée des données | Les forces d'arêtes curées par le clinicien inutilisées |
 | Cause normalisée vers un **signe** | « Insuffisance médullaire » → *Pancytopénie* ; corrigé en aplasie + myélophtise |
 
@@ -375,13 +515,27 @@ clinicien reste indisponible, les case reports en accès ouvert offrent une vér
 établie par des cliniciens (409 sur l'hyponatrémie, 1 397 sur l'anémie, en licence
 ouverte), au prix d'un biais de publication à documenter.
 
-**Court terme** — ajuster `EVIDENCE_SCALE`, `ONTOLOGY_WEIGHT` et `ELICITED_WEIGHT` sur le
-set de calibration ; faire valider les seuils de `CONTEXTUAL_RULES` ; trancher avec le
-clinicien si « une seule cause ancrable » doit déclencher une escalade.
+**Court terme** — trois chantiers que le run du §6.2 vient de rendre possibles ou urgents :
+
+1. **Ajuster les trois placeholders.** `EVIDENCE_SCALE`, `ONTOLOGY_WEIGHT` et
+   `ELICITED_WEIGHT` n'ont jamais pu être ajustés faute de set de calibration : il en
+   comptait 2. Il en compte désormais 32 sur la dyspnée. C'est la piste la plus directe
+   vers les ECE de 0,5 qui persistent partout.
+2. **Connecter `pmh`, `comorbidities` et `hpi` à l'ontologie**, comme viennent de l'être
+   les médicaments. Une vingtaine d'arêtes curées restent mortes ; le correctif est de
+   même nature que celui de `diuretic_use`, sur une surface plus large.
+3. **Reproduire le §6.2 sur les case reports** une fois le corpus élargi, pour que la
+   puissance statistique et la biologie réelle coexistent enfin dans le même run — les
+   deux runs actuels achètent l'une au prix de l'autre.
+
+Puis faire valider les seuils de `CONTEXTUAL_RULES` **et la liste de classes
+médicamenteuses** ; trancher avec le clinicien si « une seule cause ancrable » doit
+déclencher une escalade.
 
 **Plus loin** — étendre le périmètre au-delà des trois présentations, et faire tourner le
-protocole de consultation séquentielle à l'échelle, qui mesure ce que l'évaluation
-statique ne peut pas : si le moteur sait **quoi demander**, et s'il sait **s'arrêter**.
+protocole de consultation séquentielle **à l'échelle** : il produit désormais des chiffres
+(§6.2), mais sur 3 cas. C'est lui qui mesure ce que l'évaluation statique ne peut pas —
+si le moteur sait **quoi demander**, et s'il sait **s'arrêter**.
 
 ---
 
@@ -391,7 +545,9 @@ statique ne peut pas : si le moteur sait **quoi demander**, et s'il sait **s'arr
 - `docs/journal_de_bord.md` — journal de construction, 18 composants
 - `docs/sota_note.md` — note d'état de l'art
 - `docs/scope_reasoning_schema.md` — périmètre et schéma de raisonnement clinicien
-- `outputs/eval_ddxplus.json` — rapport d'évaluation brut, avec manifeste de split
+- `outputs/eval_final.json` — run §6.1 (case reports, 12 cas), avec manifeste de split
+- `outputs/eval_powered_ddxplus.json` — run §6.2 (DDXPlus, 64 cas), avec manifeste de
+  split, qhat par présentation et métriques de consultation
 - **À joindre** : trace écrite de l'accord de l'encadrant sur la substitution de base de
   connaissances
 

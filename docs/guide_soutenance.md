@@ -117,7 +117,10 @@ s'arrêter**. Ce n'est pas la même compétence.
 
 ### Les pièges qui tuent une démo
 
-- **Le quota.** Le tier gratuit plafonne à **20 requêtes/jour/modèle**, soit ~4 cas/jour.
+- **Le quota.** Limite **par minute et par modèle**, pas par jour : 64 cas × 3 runners
+  (~500-600 appels) ont tourné en 107 min sur `flash-lite` avec 5 throttlings absorbés ;
+  `gemini-3.6-flash` s'est arrêté dès le premier cas. L'ancien chiffre « 20/jour, ~4
+  cas/jour » était faux — si on te le cite depuis une version antérieure, c'est corrigé.
   Une consultation en consomme plusieurs. **Vérifie ton quota le matin même** et garde des
   captures d'écran en secours.
 - **Qdrant doit tourner.** Le conteneur Docker doit être lancé avant la démo, sinon le
@@ -219,10 +222,18 @@ cas qui n'arrive jamais. Tous réécrits.
 
 ### « Le conformal n'a jamais rien déclenché. À quoi sert-il ? »
 
-Il est **dégénéré sur cet échantillon** (`qhat=None`) : 5 cas de calibration, c'est trop peu
-pour la garantie visée. Et c'est le comportement voulu — il **refuse** plutôt que de rendre
-un nombre sans garantie derrière. C'est l'application du principe « jamais de repli
-silencieux ».
+**Il déclenche depuis le run du 27/09.** Sur 32 cas de calibration (dyspnée), `qhat = 0,833`
+et aucune présentation dégénérée.
+
+Avant cela il était dégénéré (`qhat=None`), et c'était le comportement voulu : 5 cas de
+calibration contre un minimum de 9 (`ceil(1/alpha) − 1`), donc il **refusait** plutôt que
+de rendre un nombre sans garantie derrière — principe « jamais de repli silencieux ». Le
+calibrateur n'était pas cassé, il était sous-alimenté.
+
+**Ce qu'il faut concéder si on insiste** : ça ne vaut que pour la dyspnée, sur un corpus
+DDXPlus sans biologie. L'hyponatrémie et l'anémie restent sur 7 cas et des calibrateurs
+dégénérés. Un composant imposé par le brief produit enfin une garantie — sur une
+présentation des trois.
 
 ### « Pourquoi seulement 3 présentations ? »
 

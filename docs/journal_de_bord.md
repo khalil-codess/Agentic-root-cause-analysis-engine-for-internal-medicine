@@ -360,9 +360,11 @@ refuser de tourner sur un backend de développement.
 2. Le modèle par défaut n'existait plus (404). D'où `--list-models` plutôt qu'une
    valeur devinée — et un modèle **épinglé**, pas l'alias `latest`, qui changerait
    sous les pieds et casserait la reproductibilité.
-3. **Quota : 20 requêtes/jour et par modèle.** Le moteur en consomme ~5 par cas,
-   soit 4 cas/jour. Ce n'est pas un inconfort mais une contrainte de
-   dimensionnement de l'évaluation. Une coupure DNS a par ailleurs révélé que ma
+3. **Quota : une limite par minute, pas par jour — et propre à chaque modèle.**
+   Noté ici « 20 requêtes/jour » pendant des semaines ; la mesure du 27/09 dit
+   autre chose : ~500-600 appels en 107 min sur `flash-lite` avec 5 throttlings
+   absorbés, contre un arrêt dès le premier cas sur `gemini-3.6-flash`. Le
+   dimensionnement dépend du modèle choisi. Une coupure DNS a par ailleurs révélé que ma
    politique de réessai ne couvrait que les **statuts HTTP** : une panne réseau ne
    porte aucun statut, et 39 « échecs » ont été enregistrés pour un incident d'un
    instant.

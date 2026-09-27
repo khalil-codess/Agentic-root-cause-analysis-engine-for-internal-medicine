@@ -19,14 +19,22 @@ et ce qui reste à trancher figure en dernière section.
 | §8.2 Évaluation validée par médecin sur cas co-curés | **Substitué** — écart documenté |
 | §8.3 Rapport de transparence du raisonnement + démo live | **Livré** |
 | §8.4 Code reproductible (VCS, README, env, expériences seedées) | **Livré** |
-| §9.1 Qualité diagnostique — top-1 / top-k / DDx recall | **Mesuré**, deux réserves |
-| §9.2 Calibration — ECE, Brier, coverage-risk | **Mesuré** |
-| §9.3 Justesse de l'abstention | **Non atteint** — requiert le clinicien |
+| §9.1 Qualité diagnostique — top-1 / top-k / DDx recall | **Mesuré** sur deux corpus ; le moteur ne domine sur aucun des deux |
+| §9.2 Calibration — ECE, Brier, coverage-risk | **Mesuré** ; conformal désormais non dégénéré sur la dyspnée, ECE toujours médiocre |
+| §9.3 Justesse de l'abstention | **Non atteint** — requiert le clinicien ; premier signal chiffré disponible |
 | §9.4 Qualité de l'explication (rubrique clinicien) | **Non atteint** — requiert le clinicien |
 
 Deux critères sur quatre ne peuvent pas être satisfaits sans une session de revue
 clinicien. L'instrument de mesure est construit et prêt ; c'est la donnée qui manque,
 pas l'outil. C'est l'objet principal de cette réunion.
+
+**Ce qui a changé depuis la première version de ce dossier.** Un second run, plus puissant
+(64 cas, split 32/32), lève la sous-puissance et rend la prédiction conforme
+opérationnelle pour la première fois — mais sur la dyspnée uniquement et sans biologie. Il
+confirme aussi que le moteur **ne bat pas ses baselines** sur l'exactitude brute, et qu'il
+perd nettement en DDx recall. Ce que le moteur apporte de mesurable à ce stade est la
+**sécurité** (lift d'abstention +0,900 contre des baselines négatives), pas la précision.
+Le détail et les réserves sont en §5 et §7.
 
 ---
 
@@ -178,6 +186,35 @@ rapportée par souci d'exhaustivité, et ne doit pas se lire comme un échec de 
 **Sur « against the clinician's gold labels »** : les labels sont établis par des cliniciens
 publiants et revus par les pairs, mais ce ne sont pas ceux du clinicien du projet. Voir §2.
 
+### Depuis : un second run, puissant mais étroit
+
+64 cas DDXPlus, split 32 / 32, même modèle. La bannière de sous-puissance ne se déclenche
+plus, et la DDx recall devient mesurable (DDXPlus porte un `gold_differential`).
+
+| Métrique | RCA | single_prompt | retrieval_only |
+|---|---:|---:|---:|
+| Top-1 accuracy | 0,844 | **0,875** | 0,781 |
+| Top-3 accuracy | 0,906 | 1,000 | 1,000 |
+| DDx recall | **0,668** | 0,881 | **0,964** |
+
+**Les deux résultats défavorables au moteur, énoncés ici plutôt qu'en note.**
+
+*Top-1 : le moteur perd, et ce n'est pas lisible.* 0,844 contre 0,875 — or 1/32 = 0,031, et
+l'écart *est* de 0,031, soit **un cas**. Franchir 30 cas a supprimé la bannière, pas rendu
+interprétable une différence d'un cas.
+
+*DDx recall : le moteur perd nettement, et c'est lisible.* 0,668 contre 0,964, soit 0,3 —
+trop pour un cas isolé. L'explication la plus plausible est la conception elle-même :
+`evidence_weighting` élague les causes sans preuve ancrée, DDXPlus ne contient **aucune
+valeur biologique**, et la base de connaissances s'indexe sur des seuils biologiques. Le
+moteur rend des différentiels plus courts. L'ancrage fonctionne comme spécifié, sur un
+corpus incapable de l'alimenter — ce qui est une limite de périmètre réelle, pas un
+artefact à écarter.
+
+**À trancher en réunion** : faut-il rapporter §9.1 sur les case reports (réalistes,
+sous-puissants) ou sur DDXPlus (puissants, dyspnée seule, sans biologie) ? Les deux sont
+dans le dossier ; aucun ne satisfait seul le critère.
+
 ---
 
 ## 6. §9.2 — Calibration
@@ -200,10 +237,36 @@ dans la quasi-totalité des cas, mais annoncent des confiances basses : c'est un
 d'une confiance rapportée plus basse quand la chaîne de preuves est courte — ce qui est
 structurellement le cas sur des case reports.
 
-**Le conformal est dégénéré sur cet échantillon** (`qhat=None` sur les trois présentations) :
-5 cas de calibration sont insuffisants pour la garantie visée. Le calibrateur **refuse**
-plutôt que de rendre un nombre sans garantie derrière — application du principe « jamais de
-repli silencieux ».
+**Le conformal était dégénéré sur cet échantillon** (`qhat=None` sur les trois
+présentations) : 5 cas de calibration sont insuffisants pour la garantie visée. Le
+calibrateur **refuse** plutôt que de rendre un nombre sans garantie derrière — application
+du principe « jamais de repli silencieux ».
+
+### Depuis : le conformal produit une garantie
+
+Un second run (64 cas DDXPlus, **32 calibration / 32 test**, `outputs/eval_powered_ddxplus.json`)
+franchit le minimum de 9 cas par présentation qu'impose `ceil(1/alpha) − 1` :
+
+| Runner | qhat (dyspnée) | présentations dégénérées |
+|---|---:|---|
+| RCA | 0,833 | *(aucune)* |
+| `single_prompt` | 0,855 | *(aucune)* |
+| `retrieval_only` | 0,815 | *(aucune)* |
+
+Le calibrateur n'était donc pas défaillant : il refusait correctement sur 2 cas quand il en
+faut 9. C'est le premier run du projet où un composant imposé par le brief produit une
+garantie de couverture plutôt qu'un refus.
+
+**Réserve de périmètre** : DDXPlus ne couvre que la dyspnée et ne contient aucune valeur
+biologique. L'hyponatrémie et l'anémie restent donc sur les calibrateurs dégénérés
+ci-dessus. La calibration n'est résolue **pour aucune des trois présentations en
+conditions cliniques réelles** — elle l'est pour une présentation sur un corpus synthétique.
+
+**Et l'ECE ne s'améliore pas avec la puissance** : 0,570 / 0,547 / 0,485 sur 32 cas, contre
+0,634 / 0,597 / 0,587 sur 7. Le problème n'était pas la taille d'échantillon. Les trois
+paramètres `EVIDENCE_SCALE`, `ONTOLOGY_WEIGHT` et `ELICITED_WEIGHT` restent des
+placeholders jamais ajustés — et pour la première fois, il existe un set de calibration
+assez grand pour les ajuster.
 
 **Comparer des accuracies à couvertures différentes n'a pas de sens** : le moteur répond sur
 100 % des cas, `single_prompt` sur 57 %. C'est précisément ce que la courbe coverage-risk
@@ -232,6 +295,27 @@ Elle est donc enregistrée comme un **verdict à quatre valeurs**, et le clinici
 peut être correct sur un cas que le moteur aurait bien classé, si rien dans les preuves
 récupérées ne justifiait la réponse. Un moteur qui devine avec chance n'est pas un moteur
 qui a raisonné.
+
+### Le premier signal mesurable, en attendant ce jugement
+
+Le run puissant (§6.2 du rapport) donne une mesure qui **ne remplace pas** le critère du
+brief — elle juge contre le label de référence, pas contre les preuves disponibles — mais
+qui va dans le bon sens :
+
+| Runner | déféré | risque si répond | risque si défère | lift |
+|---|---:|---:|---:|---:|
+| **RCA** | **2 / 32** | 0,100 | **1,000** | **+0,900** |
+| `single_prompt` | 0 / 32 | 0,125 | — | −0,125 |
+| `retrieval_only` | 0 / 32 | 0,219 | — | −0,219 |
+
+Le moteur a déféré deux fois, et **les deux cas auraient été mal répondus**. Aucune
+baseline n'a jamais déféré.
+
+**Ce que cela ne prouve pas.** Le lift repose sur **2 cas déférés** : la direction est
+celle attendue, l'ampleur n'est pas estimable. Et surtout, « le moteur a déféré sur les cas
+qu'il aurait ratés » n'est pas la question du brief, qui est « a-t-il déféré sur les cas
+que le clinicien juge réellement incertains ». Un moteur peut déférer au bon endroit pour
+la mauvaise raison. Seule la session de revue tranche.
 
 ### Ce qu'il manque
 

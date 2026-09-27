@@ -397,9 +397,19 @@ nombres. Trois garde-fous :
 - `require_mandated_model()` permet à tout script publiable de **refuser** de
   tourner sur un backend de développement.
 
-**Contrainte mesurée** : le tier gratuit plafonne à **20 requêtes par jour et par
-modèle**. Le moteur en consomme ~5 par cas, soit 4 cas/jour. C'est une contrainte
-de dimensionnement de l'évaluation, pas un inconfort.
+**Contrainte mesurée — corrigée le 2026-09-27.** Ce paragraphe annonçait « 20 requêtes
+par jour et par modèle, soit 4 cas/jour ». Les mesures ne le confirment pas : le facteur
+limitant est un **débit par minute**, et il varie fortement selon le modèle.
+
+| Modèle | Charge réelle | Throttling |
+|---|---|---|
+| `gemini-3.5-flash-lite` | ~96 appels / 24 min | **0** |
+| `gemini-3.5-flash-lite` | ~500-600 appels / 107 min | **5**, absorbés par les retries |
+| `gemini-3.6-flash` | 1er cas d'une évaluation | **2 immédiats**, ~60 s demandés chacun |
+
+Conséquence opérationnelle : `flash-lite` est le palier permissif et c'est lui qui doit
+porter les runs de volume, même si `3.6-flash` raisonne mieux. Le choix de modèle est ici
+une décision de débit autant que de qualité.
 
 ### 4.14 Un hard negative trompe par le contexte, jamais par l'incohérence
 
@@ -570,9 +580,11 @@ l'est.
    fournit la garantie ; la confiance verbalisée y ajoute un signal.
 6. `ELICITED_WEIGHT` (0,35) est un **placeholder** : mesurer l'ECE du mélange contre
    celui de chaque signal seul avant de retenir une valeur.
-7. Le tier gratuit plafonne à **20 requêtes/jour et par modèle** (~4 cas/jour). Une
-   évaluation de 40 cas co-curés × 3 runners demande ~400 appels : elle devra être
-   étalée, ou financée sur Opus.
+7. Le tier gratuit est limité **par minute et par modèle**, pas par jour (§4.13). Une
+   évaluation de 64 cas × 3 runners — ~500-600 appels — a tourné en 107 min sur
+   `flash-lite` avec 5 throttlings absorbés par les retries. Le même travail sur
+   `gemini-3.6-flash` s'est arrêté dès le premier cas. Dimensionner sur le modèle, pas
+   sur un quota journalier supposé.
 
 ---
 
