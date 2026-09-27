@@ -396,4 +396,4 @@ statique ne peut pas : si le moteur sait **quoi demander**, et s'il sait **s'arr
   connaissances
 
 **Reproductibilité** : seeds fixés, identifiants dérivés du contenu, manifeste de split
-enregistré, **259 tests** hors-ligne exécutés en ~4 s sans clé API ni service externe.
+enregistré, **296 tests** hors-ligne exécutés en 30 s à 2 min selon le cache d'imports (spaCy/Presidio dominent le démarrage) sans clé API ni service externe.

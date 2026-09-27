@@ -34,7 +34,7 @@ vétée, ontologie causale disciplinée, ranking calibré, revue *physician-in-t
 | Step 5 — Évaluation physician-in-the-loop | S7-8 | ✅ métriques, harness, rubrique, **baselines**, **AgentClinic** — ❌ cas co-curés (bloquant) |
 
 **Position réelle : tous les modules du cahier des charges sont écrits et testés.**
-259 tests hors-ligne. Les 5 modules dépendant d'un LLM ont été développés sur un
+296 tests hors-ligne. Les 5 modules dépendant d'un LLM ont été développés sur un
 backend gratuit ; ce qui reste dépend d'un accès Opus (pour des chiffres publiables)
 et du clinicien (pour des cas à mesurer).
 
@@ -48,7 +48,9 @@ headline n'en sortent que de là — sans eux, aucun chiffre publiable.
 - **Modèle de raisonnement** : Claude Opus 4.x via API, ID exact **`claude-opus-4-8`** (le plus capable,
   1M contexte). Pensée **adaptative** (`thinking={"type":"adaptive"}`) + **effort `high`**. Sortie
   structurée via `output_config.format` (JSON schema) — **pas de prefill** (rejeté sur Opus 4.x).
-- **Stack imposée respectée** : LangGraph · BGE-M3 + Qdrant · UMLS/SNOMED/RxNorm · conformal prediction
+- **Stack imposée respectée**, à une déviation déclarée près : LangGraph · BGE-M3 + Qdrant ·
+  UMLS/SNOMED (**RxNorm retiré** — aucun des 17 concepts curés n'est un médicament ;
+  les médicaments sont exploités par classe, cf. `ontology/findings.py`) · conformal prediction
   + confiance verbalisée · AgentClinic + rubrique clinicien.
 - **Convention de nommage des présentations** : `hyponatremia`, `anaemia`, `dyspnea` — **strictement
   identiques** entre `schemas.py` (Literal), `presentations.yaml` (clés) et l'ontologie. (Vérifié par
@@ -529,7 +531,7 @@ C'est ce qui explique que les Semaines 5, 6 et 7 aient été construites **en av
 
 ```bash
 pip install -e ".[dev]"
-pytest tests/                                   # 259 tests, ~4 s, sans clé API ni Qdrant
+pytest tests/                                   # 296 tests, 30 s-2 min, sans clé API ni Qdrant
 
 # Reconstruction complète (Docker + téléchargement du modèle)
 docker run -p 6333:6333 -v qdrant_data:/qdrant/storage qdrant/qdrant
@@ -547,7 +549,7 @@ python eval/run_eval.py --cases data/ddxplus/cases --runners rca
 ## 9. Bilan à date
 
 **Ce qui fonctionne** : le moteur complet (ontologie, KB indexée, boucle agentique, calibration,
-abstention, métriques, harness, rubrique), **259 tests** hors-ligne mutation-testés, **17/17 CUI**
+abstention, métriques, harness, rubrique), **296 tests** hors-ligne mutation-testés, **17/17 CUI**
 UMLS, **300 cas** réels, **1 645 passages** indexés.
 
 **Ce qui ne l'est pas** : le pipeline n'a **jamais rencontré Opus**. Prompts, sorties structurées et

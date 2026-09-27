@@ -19,9 +19,23 @@ Three target presentations (fixed with the collaborating physician):
 | Agent orchestration | LangGraph (state machine, persisted inspectable state) |
 | Reasoning model | Claude Opus 4.x — `claude-opus-4-8` (adaptive thinking, effort=high) |
 | Retrieval | BGE-M3 (dense+sparse) + Qdrant |
-| Knowledge / ontology | UMLS + SNOMED CT + RxNorm |
+| Knowledge / ontology | UMLS + SNOMED CT (**RxNorm not used** — see below) |
 | Calibration / abstention | Conformal prediction + verbalized confidence |
 | Evaluation | AgentClinic + custom clinician rubric |
+
+**RxNorm — declared deviation.** The brief lists RxNorm; this project does not use
+it. All 17 curated causes are diseases, so there is no drug concept to normalise,
+and `ontology/umls.py` can query RxNorm (`--sabs RXNORM`) but never needs to.
+Claiming an unused vocabulary in a stack table is the kind of thing this project
+otherwise refuses to do, so it is struck rather than left standing.
+
+Medications are still used, via drug **classes** rather than a vocabulary:
+`ontology/findings.py` maps `PatientCase.medications` onto `finding:diuretic_use`,
+which carries a clinician-weighted edge to hypovolaemic hyponatraemia. That edge
+was previously unreachable — the field was read into the prompt but never onto a
+finding. Modelling individual drugs as ontology nodes would need new causal edges,
+and every edge weight in this ontology is clinician-assigned, so that is blocked
+on review rather than on code.
 
 ## Setup
 
@@ -37,10 +51,15 @@ docker run -p 6333:6333 -v qdrant_storage:/qdrant/storage qdrant/qdrant
 ```bash
 python scripts/build_ontology.py        # findings/causes graph for the 3 presentations
 python scripts/build_kb.py              # ingest -> BGE-M3 embed -> Qdrant (idempotent, seeded)
-python -m rca.pipeline --case data/eval_cases/example_hyponatremia.json
+python scripts/run_rca.py data/eval_cases/demo_hyponatremia.json
 python eval/run_eval.py                 # RCA vs baselines: top-k, ECE/Brier, coverage-risk
+python eval/run_eval.py --sequential 5  # ...plus the AgentClinic consultation protocol
 pytest                                  # unit tests (LLM/Qdrant mocked)
 ```
+
+`run_rca.py` is the entry point; `rca.pipeline` is a library module and has no
+`__main__`. `--sequential N` is billed separately because one consultation costs
+up to five engine runs.
 
 ## Live demo (reasoning-transparency)
 
@@ -58,8 +77,17 @@ flagged, exactly as in the written evaluation reports.
 
 ## Repository layout
 
-See `docs/architecture.md`. Metrics reported in the write-up come **only** from physician-curated
-cases in `data/eval_cases/`; synthetic data is used for coverage, balance, and stress-testing only.
+See `docs/architecture.md`.
+
+**Where the reported metrics come from.** The brief reserves headline metrics for
+physician co-curated cases. Only one such case exists (`data/eval_cases/`), so the
+reported numbers come instead from `data/case_reports/` — published open-access PMC
+case reports, where the diagnosis is the one the treating clinicians reached and was
+peer-reviewed. This is a documented substitution, not the brief's original plan, and
+it carries a **publication bias**: case reports are published *because* they are
+unusual. Synthetic vignettes (`data/synthetic/`) are used for coverage, balance and
+stress-testing only — never for reported metrics, because a vignette generated from
+the ontology and judged by an engine reasoning with that same ontology is circular.
 
 ## Reproducibility
 

@@ -272,8 +272,8 @@ quatre points.
 | Modèle imposé non exécuté | Aucun crédit API Claude Opus obtenable, ni par l'entreprise ni autrement. Couche LLM conçue interchangeable dès la S1 : `agent/nodes.py` n'a pas changé d'une ligne. Chaque rapport est estampillé par le code lui-même | **À valider** |
 | Base de connaissances substituée | MSD/Merck sous copyright. StatPearls (relu par des cliniciens) + Wikipedia | **Accord oral obtenu — trace écrite à joindre** |
 | Cas co-curés remplacés | Clinicien indisponible pour la curation ; repli sur case reports PMC, biais de publication documenté | **À valider** |
-| RxNorm annoncé, non utilisé | La couche UMLS sait l'interroger, mais aucun médicament n'est modélisé comme nœud d'ontologie. Les 17 CUI sont tous des maladies | **À trancher** — implémenter ou retirer du périmètre |
-| AgentClinic implémenté, non mesuré | Le protocole de consultation séquentielle tourne et est testé, mais n'est pas branché dans le harness : il ne produit aucun chiffre | **À trancher** — contrainte de quota |
+| RxNorm annoncé, non utilisé | Les 17 CUI sont tous des maladies : aucun médicament à normaliser. La couche UMLS sait interroger RxNorm mais n'en a pas besoin | **Tranché — retiré du périmètre annoncé** (README). Les médicaments sont exploités par **classe** : `medications` → `finding:diuretic_use`, arête curée 0,6 vers l'hyponatrémie hypovolémique, auparavant morte |
+| AgentClinic implémenté, non mesuré | Le protocole tournait et était testé, mais n'était branché dans aucun harness : il ne produisait aucun chiffre | **Tranché — branché** dans `eval/run_eval.py` via `--sequential N`. Premiers chiffres : 3 cas, convergence 1,000, exactitude 0,667, 1,33 question en moyenne |
 
 Conséquence de licence assumée : StatPearls étant en CC BY-NC-ND, la base combinée relève
 de la licence la plus restrictive. Une industrialisation imposerait de l'en retirer.
@@ -321,8 +321,24 @@ principaux.
 **3. Trace écrite de l'accord sur la substitution de base de connaissances**, à joindre au
 rapport.
 
-**4. Périmètre de RxNorm.** L'implémenter en modélisant les médicaments — l'hyponatrémie
-médicamenteuse est une vraie cause — ou le retirer explicitement du périmètre annoncé.
+**4. Périmètre de RxNorm — tranché, reste à valider.** RxNorm est **retiré** du
+périmètre annoncé : aucun des 17 concepts curés n'est un médicament, donc il n'y a rien
+à normaliser. À la place, les médicaments alimentent désormais l'ontologie **par classe**
+— `PatientCase.medications` → `finding:diuretic_use`, dont l'arête curée (0,6 vers
+l'hyponatrémie hypovolémique) était jusqu'ici **morte** : le champ partait dans le prompt
+sans jamais atteindre le graphe.
+
+Deux points demandent votre avis :
+
+- La **liste de classes** (thiazidiques, de l'anse, épargneurs potassiques,
+  acétazolamide) est une assertion clinique au même titre que les seuils de
+  `CONTEXTUAL_RULES`, et relève de la même revue.
+- La correspondance est un **appariement de sous-chaînes sans lecture de la négation** :
+  « furosémide arrêté le mois dernier » déclenche `diuretic_use`. Acceptable sur des
+  listes de médicaments, discutable sur du texte libre.
+
+Modéliser les médicaments comme n\oe uds exigerait de **nouvelles arêtes causales**, donc
+des poids que seul le clinicien peut fixer : c'est bloqué sur la revue, pas sur le code.
 
 **5. Règle d'escalade.** Trancher si « une seule cause ancrable » doit déclencher une
 escalade. C'est une décision clinique, pas technique.

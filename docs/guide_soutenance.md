@@ -284,5 +284,7 @@ composant qui ne peut pas faire son travail le dit) et **mutation testing systé
 - Trace écrite de l'accord de l'encadrant sur la substitution de KB — **à joindre**
 - Savoir dire ce qu'est le SIADH sans notes : le cas de démo repose dessus
 
-**Note** : le rapport §Annexes annonce 259 tests ; la suite en compte **274** aujourd'hui.
-Mets le chiffre à jour avant de rendre.
+**Note** : la suite compte **296 tests** (2 skippés — les chemins de repli sans
+Presidio, non testables puisque Presidio est installé), et le rapport annonce le
+même chiffre. Re-vérifie avec `pytest -q` avant de rendre : l'écart précédent
+(259 annoncés contre 274 réels) venait de tests ajoutés sans mise à jour du texte.

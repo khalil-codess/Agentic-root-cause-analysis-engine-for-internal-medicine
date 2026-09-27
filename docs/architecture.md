@@ -351,6 +351,32 @@ questions, la convergence, et surtout si le moteur a **cessé** de demander quan
 en savait assez. `converged=False` est enregistré tel quel — une consultation qui
 n'aboutit pas est un échec, même si le classement final est juste.
 
+**Branchement dans le harness.** Le protocole était longtemps implémenté et testé
+sans produire le moindre chiffre : un composant imposé par le brief qui ne
+mesurait rien. Il est désormais câblé dans `eval/run_eval.py` derrière
+`--sequential N` :
+
+```bash
+python eval/run_eval.py --sequential 5     # protocole sur 5 cas du split test
+```
+
+Trois choix de conception dans ce branchement :
+
+- **Opt-in et plafonné.** Une consultation coûte jusqu'à `max_turns + 1`
+  exécutions complètes du moteur. Sur un split test de 30 cas, la brancher par
+  défaut multiplierait le coût d'une évaluation par cinq sans prévenir. `N`
+  borne explicitement la dépense.
+- **Moteur seulement.** Les baselines n'ont pas de boucle de questions pilotée
+  par l'abstention ; les y soumettre mesurerait le même différentiel statique
+  quatre fois plus cher.
+- **Le saut est déclaré.** À `--sequential 0` le rapport imprime
+  « not run », au lieu d'omettre la section — une section absente se lit comme un
+  protocole exécuté et noté zéro.
+
+Les métriques de consultation sont rapportées **à part** des métriques statiques :
+atteindre la bonne réponse quand on vous a tout donné n'est pas la même chose que
+savoir quoi demander, et fusionner les deux effacerait précisément cette différence.
+
 **Déviation à documenter dans le rapport.**
 
 ### 4.13 Le backend LLM est interchangeable, et le rapport dit lequel a tourné
@@ -476,7 +502,7 @@ chaque article est enregistrée dans `provenance`.
 - Le modèle lui-même n'est pas déterministe : les seeds rendent *notre*
   échantillonnage reproductible, pas la sortie du LLM. Chaque run est journalisé
   avec sa seed.
-- **259 tests**, hors-ligne, sans clé API ni Qdrant, exécutés en ~4 s.
+- **296 tests**, hors-ligne, sans clé API ni Qdrant, exécutés en 30 s à 2 min selon le cache d'imports (spaCy/Presidio dominent le démarrage).
   Chaque garantie a été **mutation-testée** : le code est délibérément cassé pour
   vérifier que la suite le détecte.
 
@@ -553,7 +579,7 @@ l'est.
 ## 9. Comment vérifier le système
 
 ```bash
-pytest tests/                                   # 259 tests, hors-ligne
+pytest tests/                                   # 296 tests, hors-ligne
 python scripts/build_ontology.py                # ontologie
 python scripts/fetch_kb_statpearls.py           # sources KB
 python scripts/build_kb.py --recreate           # index Qdrant
