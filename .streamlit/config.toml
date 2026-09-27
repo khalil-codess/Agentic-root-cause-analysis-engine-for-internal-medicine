@@ -1,0 +1,33 @@
+# Theme for the reasoning-transparency demo (demo/app.py).
+#
+# Configured here rather than with injected CSS: native theme tokens apply
+# consistently to every element, survive Streamlit upgrades, and do not depend
+# on internal class names that change between releases.
+#
+# The palette is deliberately restrained. This app shows a clinical differential
+# where colour carries meaning -- green for supporting evidence, red for
+# contradicting, orange for an abstention -- so the chrome stays neutral and
+# leaves saturation to the content.
+
+[theme]
+base = "light"
+primaryColor = "#0F766E"              # teal: buttons, active elements
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F7F8"  # widget and sidebar surfaces
+textColor = "#111827"
+linkColor = "#0F766E"
+borderColor = "#E3E8EC"
+codeBackgroundColor = "#F5F7F8"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+
+# Semantic colours. These drive st.badge, :green-badge[...] and status elements,
+# so supporting/contradicting evidence reads the same way everywhere in the app.
+greenColor = "#15803D"
+redColor = "#B91C1C"
+orangeColor = "#B45309"
+blueColor = "#1D4ED8"
+grayColor = "#6B7280"
+
+[theme.sidebar]
+backgroundColor = "#F5F7F8"
+borderColor = "#E3E8EC"

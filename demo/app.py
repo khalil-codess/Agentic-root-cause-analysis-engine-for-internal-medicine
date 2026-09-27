@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO))
 import streamlit as st  # noqa: E402
 
 from config.settings import settings  # noqa: E402
+from demo.trace_view import group_trace  # noqa: E402
 from rca.schemas import LabValue, PatientCase, RankedDifferential  # noqa: E402
 
 PRESENTATIONS = ("hyponatremia", "anaemia", "dyspnea")
@@ -37,7 +38,18 @@ PRESENTATION_LABELS = {
     "dyspnea": "Unexplained dyspnoea",
 }
 
-st.set_page_config(page_title="RCA -- Reasoning Transparency Demo", page_icon="\U0001fa7a", layout="wide")
+st.set_page_config(
+    page_title="RCA -- reasoning transparency",
+    page_icon=":material/stethoscope:",
+    layout="wide",
+)
+
+# Avatars for the consultation. Material Symbols rather than emoji: the emoji
+# stethoscope renders differently on every platform, and at chat-avatar size the
+# difference is the whole glyph.
+DOCTOR_AVATAR = ":material/stethoscope:"
+PATIENT_AVATAR = ":material/person:"
+
 
 
 # --------------------------------------------------------------------------- #
@@ -85,6 +97,26 @@ def model_badge() -> None:
 # Rendering helpers                                                            #
 # --------------------------------------------------------------------------- #
 CITATION_URL = re.compile(r"\[(https?://[^\]]+)\]\s*$")
+
+
+def render_reasoning_steps(differential: RankedDifferential, *, seconds: float | None = None) -> None:
+    """Replay the engine's trace as a collapsed step timeline.
+
+    This is a replay, not a live stream, and the label says so rather than
+    implying the steps are appearing as they happen: `run_rca` is synchronous and
+    hands back the whole trace at once. Pretending otherwise in a demo whose
+    subject is transparency would be a poor joke.
+    """
+    steps = group_trace(differential.reasoning_trace)
+    if not steps:
+        return
+
+    took = f" in {seconds:.0f}s" if seconds else ""
+    with st.status(f"Reasoned over {len(steps)} steps{took}", type="compact", state="complete"):
+        for label, icon, lines in steps:
+            with st.status(label, type="step", state="complete"):
+                for line in lines:
+                    st.markdown(f":gray[{line}]")
 
 
 def render_citation(citation: str | None) -> str:
@@ -140,47 +172,58 @@ def render_case(case: PatientCase) -> None:
         st.dataframe(df.style.map(highlight_flag, subset=["Flag"]), hide_index=True, width="stretch")
 
 
-def render_differential(differential: RankedDifferential) -> None:
+def render_decision(differential: RankedDifferential) -> None:
+    """The commit/abstain verdict, as a badge rather than a coloured banner."""
     if differential.abstained:
-        st.error(f"**DECISION: ABSTAIN / ESCALATE**  \n{differential.escalation_reason or '(no reason given)'}")
+        st.badge("Abstained -- escalating", icon=":material/pan_tool:", color="orange")
+        if differential.escalation_reason:
+            st.caption(differential.escalation_reason)
     else:
-        st.success("**DECISION: commit**")
+        st.badge("Committed", icon=":material/check_circle:", color="green")
+
+
+def render_differential(differential: RankedDifferential, *, seconds: float | None = None) -> None:
+    render_decision(differential)
 
     if not differential.hypotheses:
-        st.info("No hypothesis survived citation grounding.")
+        # No st.info here: when the gate abstains for exactly this reason,
+        # `render_decision` has already printed it as the escalation reason, and
+        # saying it twice in two different styles reads as two separate findings.
+        if not differential.abstained:
+            st.info("No hypothesis survived citation grounding.",
+                    icon=":material/filter_alt_off:")
+        render_reasoning_steps(differential, seconds=seconds)
         return
 
     for rank, hypothesis in enumerate(differential.hypotheses, 1):
         confidence = hypothesis.calibrated_confidence or 0.0
+        # A cause kept only to show it was considered and excluded -- see the
+        # pruning rule: only causes with no grounded evidence at all are dropped.
         ruled_out = not hypothesis.supporting and hypothesis.contradicting
-        title = f"{rank}. {hypothesis.cause}"
-        if ruled_out:
-            title += "  --  considered and ruled out"
 
         with st.container(border=True):
-            head = st.columns([3, 1, 1])
-            head[0].markdown(f"### {title}")
-            head[1].metric("Confidence", f"{confidence:.0%}")
-            head[2].metric("Evidence score", f"{hypothesis.raw_score:.2f}")
+            head = st.container(horizontal=True, vertical_alignment="center")
+            head.markdown(f"#### {rank}. {hypothesis.cause}")
+            if ruled_out:
+                head.badge("Considered, ruled out", icon=":material/do_not_disturb_on:", color="gray")
+
+            figures = st.container(horizontal=True)
+            figures.metric("Calibrated confidence", f"{confidence:.0%}", width="content")
+            figures.metric("Evidence score", f"{hypothesis.raw_score:.2f}", width="content")
             st.progress(min(max(confidence, 0.0), 1.0))
 
             if hypothesis.rationale:
                 st.caption(hypothesis.rationale)
 
-            if hypothesis.supporting:
-                st.markdown("**Supporting evidence**")
-                for evidence in hypothesis.supporting:
-                    st.markdown(f"- ➕ `{evidence.weight:.2f}` {evidence.text}")
-                    st.caption(render_citation(evidence.citation))
+            for evidence in hypothesis.supporting:
+                st.markdown(f":green-badge[+{evidence.weight:.2f}] {evidence.text}")
+                st.caption(render_citation(evidence.citation))
 
-            if hypothesis.contradicting:
-                st.markdown("**Contradicting evidence**")
-                for evidence in hypothesis.contradicting:
-                    st.markdown(f"- ➖ `{evidence.weight:.2f}` {evidence.text}")
-                    st.caption(render_citation(evidence.citation))
+            for evidence in hypothesis.contradicting:
+                st.markdown(f":red-badge[-{evidence.weight:.2f}] {evidence.text}")
+                st.caption(render_citation(evidence.citation))
 
-    with st.expander("Reasoning trace (full audit log)"):
-        st.code("\n".join(differential.reasoning_trace), language=None)
+    render_reasoning_steps(differential, seconds=seconds)
 
 
 def render_comparison(case: PatientCase) -> None:
@@ -228,7 +271,7 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
     actor = PatientActor(full_case)
     known = opening_case(full_case)
 
-    st.chat_message("user", avatar="\U0001f9d1").write(
+    st.chat_message("user", avatar=PATIENT_AVATAR).write(
         f"**Presenting complaint:** {known.hpi or '(none stated)'}"
     )
     st.caption(
@@ -236,7 +279,7 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
         "labs and the rest of the history are withheld until it asks."
     )
 
-    with st.chat_message("assistant", avatar="\U0001fa7a"):
+    with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
         with st.spinner("Reviewing the presenting complaint..."):
             differential = run_rca(known)
     opening_top = differential.top.cause if differential.top else None
@@ -254,10 +297,10 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
             stop_reason = "it has started repeating itself, so asking again cannot inform"
             break
         asked.append(question)
-        st.chat_message("assistant", avatar="\U0001fa7a").write(
+        st.chat_message("assistant", avatar=DOCTOR_AVATAR).write(
             f"**Question {turns + 1}:** {question}"
         )
-        with st.chat_message("user", avatar="\U0001f9d1"):
+        with st.chat_message("user", avatar=PATIENT_AVATAR):
             with st.spinner("Patient is answering..."):
                 answer = actor.answer(question)
             st.write(answer)
@@ -269,12 +312,12 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
                 "hpi": f"{known.hpi}\nDoctor asked: {question}\nPatient: {answer}",
             }
         )
-        with st.chat_message("assistant", avatar="\U0001fa7a"):
+        with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
             with st.spinner("Re-evaluating with the new information..."):
                 differential = run_rca(known)
 
     converged = not differential.abstained
-    with st.chat_message("assistant", avatar="\U0001fa7a"):
+    with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
         if converged:
             top = differential.top.cause if differential.top else "?"
             st.write(f"**I'm confident enough to commit: {top}.**")
@@ -285,7 +328,6 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
                 + (f"  \nStopped early: {stop_reason}." if stop_reason else "")
             )
 
-    st.divider()
     cols = st.columns(3)
     cols[0].metric("Questions asked", turns)
     cols[1].metric(
@@ -368,7 +410,9 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
     diff_at_key = _chat_key("diff_at", full_case.case_id)
     turns_key = _chat_key("turns", full_case.case_id)
     stuck_key = _chat_key("stuck", full_case.case_id)
-    keys = (history_key, case_key, actor_key, diff_key, diff_at_key, turns_key, stuck_key)
+    secs_key = _chat_key("secs", full_case.case_id)
+    keys = (history_key, case_key, actor_key, diff_key, diff_at_key, turns_key,
+            stuck_key, secs_key)
 
     if history_key not in st.session_state:
         opening = opening_case(full_case)
@@ -379,6 +423,7 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
         st.session_state[diff_at_key] = 0
         st.session_state[turns_key] = 0
         st.session_state[stuck_key] = False
+        st.session_state[secs_key] = None
 
     def _record(role: str, text: str) -> None:
         st.session_state[history_key].append((role, text))
@@ -386,10 +431,12 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
     def _assess(case: PatientCase, spinner: str) -> RankedDifferential:
         """Re-run the engine and remember how much of the transcript it had seen,
         so a later interjection can be detected as making the assessment stale."""
+        started = time.monotonic()
         with st.spinner(spinner):
             differential = run_rca(case)
         st.session_state[diff_key] = differential
         st.session_state[diff_at_key] = len(st.session_state[history_key])
+        st.session_state[secs_key] = time.monotonic() - started
         return differential
 
     def _is_stale() -> bool:
@@ -448,10 +495,32 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
     render_record_scope(full_case)
 
     for role, text in st.session_state[history_key]:
-        avatar = "\U0001f9d1" if role == "patient" else "\U0001fa7a"
+        avatar = PATIENT_AVATAR if role == "patient" else DOCTOR_AVATAR
         st.chat_message(role, avatar=avatar).write(text)
 
-    prompt = st.chat_input("Ask the patient something yourself (optional)...")
+    # Openers for someone meeting the app cold. They vanish once the clinician
+    # has asked anything, so they are onboarding rather than permanent chrome.
+    asked_anything = any(role == "doctor" for role, _ in st.session_state[history_key])
+    suggestion = None
+    if not asked_anything:
+        SUGGESTIONS = {
+            ":blue[:material/science:] Bloods": "What blood tests have you had, and what did they show?",
+            ":blue[:material/medication:] Medication": "What medications are you taking at the moment?",
+            ":blue[:material/history:] History": "Do you have any medical conditions or past illnesses?",
+            ":blue[:material/monitor_heart:] Onset": "When did this start, and how has it changed since?",
+        }
+        picked = st.pills(
+            "Suggested openers", list(SUGGESTIONS), label_visibility="collapsed",
+        )
+        if picked:
+            suggestion = SUGGESTIONS[picked]
+
+    # `submit_mode="disable"` because a question sent mid-assessment would be
+    # folded into a case the engine is already reasoning about, and the answer
+    # would silently apply to the wrong turn.
+    prompt = suggestion or st.chat_input(
+        "Ask the patient something yourself...", submit_mode="disable",
+    )
     if prompt:
         _record("doctor", prompt)
         actor: PatientActor = st.session_state[actor_key]
@@ -473,32 +542,41 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
     committed = differential is not None and not differential.abstained and not stale
     halted = not committed and not stale and (turns >= max_turns or st.session_state[stuck_key])
 
-    st.divider()
+    status = st.container(horizontal=True, vertical_alignment="center")
     if committed:
         top = differential.top.cause if differential.top else "(none)"
-        st.success(f"**The engine has committed after {turns} question(s): {top}.**")
-    elif halted:
-        reason = (differential.escalation_reason if differential else None) or "Escalating to the clinician."
-        st.warning(
-            f"**The engine still will not commit after {turns} question(s).** {reason}"
-            + ("  \nIt has also run out of questions it knows how to ask." if st.session_state[stuck_key] else "")
+        status.badge(
+            f"Committed after {turns} question(s): {top}",
+            icon=":material/check_circle:", color="green",
         )
+    elif halted:
+        status.badge(
+            f"Still will not commit after {turns} question(s)",
+            icon=":material/pan_tool:", color="orange",
+        )
+        reason = (differential.escalation_reason if differential else None) or "Escalating to the clinician."
+        if st.session_state[stuck_key]:
+            reason += " It has also run out of questions it knows how to ask."
+        st.caption(reason)
     else:
         label = (
-            "Let the engine assess the case"
+            "Assess the case"
             if differential is None or stale
-            else "Let the engine ask its next question"
+            else "Ask the next question"
         )
-        step_cols = st.columns(2)
-        if step_cols[0].button(label, type="primary", width="stretch"):
+        controls = st.container(horizontal=True)
+        if controls.button(label, type="primary", icon=":material/play_arrow:"):
             _advance()
             st.rerun()
-        if step_cols[1].button("Run to a decision", width="stretch"):
+        if controls.button("Run to a decision", icon=":material/fast_forward:"):
             while _advance() in {"assessed", "asked"}:
                 pass
             st.rerun()
+        controls.badge(
+            f"{turns}/{max_turns} questions used", icon=":material/help:", color="gray",
+        )
 
-    if st.button("Reset conversation"):
+    if st.button("Reset conversation", icon=":material/restart_alt:"):
         for key in keys:
             st.session_state.pop(key, None)
         st.rerun()
@@ -508,14 +586,17 @@ def render_interactive_chat(full_case: PatientCase, max_turns: int) -> None:
         if stale:
             st.info(
                 "This assessment predates your last question -- advance one step to "
-                "fold the new information in."
+                "fold the new information in.",
+                icon=":material/update:",
             )
-        render_differential(differential)
+        render_differential(differential, seconds=st.session_state.get(secs_key))
         if full_case.gold_root_cause and differential.top:
             hit = differential.top.cause == full_case.gold_root_cause
-            (st.success if hit else st.error)(
-                f"Top-1 vs reference: {'HIT' if hit else 'MISS'} "
-                f"({differential.top.cause} vs {full_case.gold_root_cause})"
+            st.badge(
+                f"vs reference: {'HIT' if hit else 'MISS'} "
+                f"({differential.top.cause} vs {full_case.gold_root_cause})",
+                icon=":material/check:" if hit else ":material/close:",
+                color="green" if hit else "red",
             )
 
 
@@ -597,31 +678,33 @@ st.caption(
     "configured LLM -- nothing here is precomputed."
 )
 model_badge()
-st.divider()
+
+MODES = {
+    "Live consultation": ":material/forum:",
+    "Automated consultation": ":material/smart_toy:",
+    "Static analysis": ":material/description:",
+}
 
 with st.sidebar:
-    st.header("Mode")
+    st.subheader("Mode")
     mode = st.radio(
         "Interaction",
-        [
-            "Static analysis",
-            "Interactive chat (you ask the patient)",
-            "Automated consultation (engine asks)",
-        ],
+        list(MODES),
+        format_func=lambda name: f"{MODES[name]} {name}",
+        label_visibility="collapsed",
         help=(
-            "Static: hand the engine the whole case at once. Interactive: YOU "
-            "type questions to a simulated patient and check the engine's "
-            "assessment whenever you like. Automated: the engine drives the "
-            "whole OSCE-style consultation itself (see docs/architecture.md §4.12)."
+            "Live: **you** question a simulated patient and ask the engine to "
+            "reassess whenever you like. Automated: the engine drives the whole "
+            "OSCE-style consultation itself (docs/architecture.md §4.12). Static: "
+            "hand the engine the complete case at once."
         ),
     )
-    is_interactive_mode = mode.startswith("Interactive")
+    is_interactive_mode = mode.startswith("Live")
     is_auto_chat_mode = mode.startswith("Automated")
 
-    st.divider()
-    st.header("Case")
+    st.subheader("Case")
     library = load_case_library()
-    source = st.radio("Source", [*library.keys(), "Custom case"])
+    source = st.radio("Source", [*library.keys(), "Custom case"], label_visibility="collapsed")
 
     selected_path = None
     if source == "Custom case":
@@ -629,13 +712,12 @@ with st.sidebar:
     else:
         paths = library.get(source, [])
         if not paths:
-            st.info("No case files found for this source.")
+            st.info("No case files found for this source.", icon=":material/folder_off:")
         else:
             names = [p.stem for p in paths]
             chosen = st.selectbox("Case file", names)
             selected_path = paths[names.index(chosen)]
 
-    st.divider()
     compare = False
     max_turns = None
     run_clicked = False
@@ -650,68 +732,84 @@ with st.sidebar:
             "Max questions before escalating", min_value=1, max_value=6, value=3,
             help="Each question costs one more model call for the doctor and one for the patient.",
         )
-        run_clicked = st.button("Start consultation", type="primary", width="stretch")
+        run_clicked = st.button(
+            "Start consultation", type="primary", icon=":material/play_arrow:", width="stretch",
+        )
     else:
         compare = st.checkbox(
-            "Also run the two baselines (single_prompt, retrieval_only)",
-            help="The brief's required comparison. Roughly triples the wait.",
+            "Also run the two baselines",
+            help="single_prompt and retrieval_only -- the brief's required "
+                 "comparison. Roughly triples the wait.",
         )
-        run_clicked = st.button("Run analysis", type="primary", width="stretch")
+        run_clicked = st.button(
+            "Run analysis", type="primary", icon=":material/play_arrow:", width="stretch",
+        )
 
 if source == "Custom case":
     st.subheader("Build a custom case")
     case = custom_case_form()
-    st.divider()
 else:
     case = load_selected_case(source, selected_path)
 
 if case is not None:
-    st.subheader(f"Patient -- {case.case_id}  ({PRESENTATION_LABELS.get(case.presentation, case.presentation)})")
-    render_case(case)
+    header = st.container(horizontal=True, vertical_alignment="center")
+    header.subheader(f"Patient · {case.case_id}")
+    header.badge(
+        PRESENTATION_LABELS.get(case.presentation, case.presentation),
+        icon=":material/labs:", color="blue",
+    )
     if case.gold_root_cause:
-        st.caption(f"Reference cause on file (hidden from the engine during reasoning): {case.gold_root_cause}")
+        header.badge(
+            f"reference: {case.gold_root_cause}",
+            icon=":material/visibility_off:", color="gray",
+        )
+        header.caption("hidden from the engine while it reasons")
+    render_case(case)
 
 if is_interactive_mode:
     if case is None:
-        st.info("Select or build a case in the sidebar to start chatting.")
+        st.info(
+            "Select or build a case in the sidebar to start the consultation.",
+            icon=":material/arrow_back:",
+        )
     else:
-        st.divider()
         st.subheader("Consultation")
         try:
             render_interactive_chat(case, max_turns)
         except Exception as exc:  # noqa: BLE001
-            st.error(f"Consultation failed: {type(exc).__name__}: {exc}")
+            st.error(f"Consultation failed: {type(exc).__name__}: {exc}", icon=":material/error:")
 
 if run_clicked:
     if case is None:
-        st.warning("Select or build a case first.")
+        st.warning("Select or build a case first.", icon=":material/warning:")
     elif is_auto_chat_mode:
-        st.divider()
         st.subheader("Consultation")
         try:
             render_consultation_chat(case, max_turns)
         except Exception as exc:  # noqa: BLE001
-            st.error(f"Consultation failed: {type(exc).__name__}: {exc}")
+            st.error(f"Consultation failed: {type(exc).__name__}: {exc}", icon=":material/error:")
     else:
         from rca.pipeline import run_rca
 
-        st.divider()
         st.subheader("Differential")
         try:
-            with st.spinner("Running the agentic RCA loop (this calls a real LLM, be patient)..."):
+            started = time.monotonic()
+            with st.spinner("Running the agentic loop against the real LLM and knowledge base..."):
                 differential = run_rca(case)
+            elapsed = time.monotonic() - started
         except Exception as exc:  # noqa: BLE001
-            st.error(f"Run failed: {type(exc).__name__}: {exc}")
+            st.error(f"Run failed: {type(exc).__name__}: {exc}", icon=":material/error:")
         else:
-            render_differential(differential)
+            render_differential(differential, seconds=elapsed)
             if case.gold_root_cause and differential.top:
                 hit = differential.top.cause == case.gold_root_cause
-                (st.success if hit else st.error)(
-                    f"Top-1 vs reference: {'HIT' if hit else 'MISS'} "
-                    f"({differential.top.cause} vs {case.gold_root_cause})"
+                st.badge(
+                    f"vs reference: {'HIT' if hit else 'MISS'} "
+                    f"({differential.top.cause} vs {case.gold_root_cause})",
+                    icon=":material/check:" if hit else ":material/close:",
+                    color="green" if hit else "red",
                 )
 
         if compare:
-            st.divider()
             st.subheader("Baseline comparison")
             render_comparison(case)
