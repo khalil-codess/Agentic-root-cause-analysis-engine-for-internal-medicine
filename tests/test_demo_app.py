@@ -1,16 +1,13 @@
-"""The demo must at least render.
+"""The consultation app must open, and must not spend a model call to do it.
 
-`demo/app.py` is a deliverable of the brief (§8.3, the reasoning-transparency
-demo) and it had no test of any kind: a typo in it was discoverable only by
-opening a browser, and only if someone thought to open the right mode.
+`AppTest` runs the page headlessly and in-process -- no browser, no server. The
+tests below never reach the engine: the only path to it is submitting a valid
+case, and the ones that submit deliberately submit an invalid one.
 
-`AppTest` runs the page headlessly, in-process, with no browser and no server.
-Crucially it also makes no model calls here — every expensive path in the app
-sits behind a button, and this test never presses one. So it guards imports,
-layout and the initial render of each mode without spending a request.
-
-It does not attempt to test the engine; that is what the rest of the suite is
-for. It tests that the window onto the engine opens.
+That restraint is the point of the last test. On this project's free tier the
+request budget *is* the evaluation budget, so an engine call escaping from
+behind a user action -- into a plain render, or a rerun triggered by a widget --
+would quietly bill every refresh of a page left open on a projector.
 """
 
 from __future__ import annotations
@@ -26,67 +23,65 @@ APP = str(Path(__file__).resolve().parent.parent / "demo" / "app.py")
 TIMEOUT = 120
 
 
-@pytest.fixture(scope="module")
-def app() -> AppTest:
+def _app() -> AppTest:
     at = AppTest.from_file(APP, default_timeout=TIMEOUT)
     at.run()
     return at
 
 
-def test_the_demo_renders_without_raising(app: AppTest):
+@pytest.fixture(scope="module")
+def app() -> AppTest:
+    return _app()
+
+
+def test_the_app_renders_without_raising(app: AppTest):
     assert not app.exception, [e.value for e in app.exception]
 
 
-def test_the_model_badge_is_present_on_first_paint(app: AppTest):
-    """The integrity signal is the one thing that must never be missing: it is
-    what stops a development-backend run being read as a mandated one. It is
-    rendered before any user interaction, so a viewer cannot reach the outputs
-    without passing it."""
-    banners = [w.value for w in app.warning] + [s.value for s in app.success]
-
-    assert any("Model:" in text for text in banners), banners
+def test_it_opens_on_intake(app: AppTest):
+    """The three phases are a state machine; landing anywhere but intake on a
+    fresh session means the initial state leaked from somewhere."""
+    assert app.session_state["phase"] == "intake"
+    assert "Start the consultation" in [b.label for b in app.button]
 
 
-def test_the_live_consultation_offers_its_controls(app: AppTest):
-    """Default mode. If these disappear -- a renamed widget, a layout change that
-    swallows them -- the demo still renders, and is unusable."""
-    labels = [b.label for b in app.button]
+def test_the_model_in_use_is_stated_before_any_result(app: AppTest):
+    """A development backend and the mandated model produce identical-looking
+    output, so which one answered has to be visible without scrolling to a
+    footer."""
+    captions = " ".join(c.value for c in app.caption)
 
-    assert "Assess the case" in labels
-    assert "Run to a decision" in labels
-    assert "Reset conversation" in labels
+    assert "google" in captions or "anthropic" in captions or "ollama" in captions, captions
 
 
-@pytest.mark.parametrize(
-    ("mode", "expected_button"),
-    [
-        ("Automated consultation", "Start consultation"),
-        ("Static analysis", "Run analysis"),
-    ],
-)
-def test_each_mode_renders_and_offers_its_entry_point(mode: str, expected_button: str):
-    """Switching mode changes which widgets exist, so a break in one mode is
-    invisible from the others. Each is rendered here; none is run."""
-    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
-    at.run()
-    at.radio[0].set_value(mode).run()
+def test_a_case_with_no_story_is_refused_rather_than_sent(monkeypatch):
+    """The history of present illness is the engine's entire starting point.
+    Submitting without one used to be worth a model call to discover; it is now
+    refused before the call, which this test pins by making any call fail."""
+    import rca.pipeline
+
+    monkeypatch.setattr(
+        rca.pipeline, "run_rca",
+        lambda *_a, **_k: pytest.fail("the engine was called on an empty case"),
+    )
+
+    at = _app()
+    at.button[0].click().run()
 
     assert not at.exception, [e.value for e in at.exception]
-    assert expected_button in [b.label for b in at.button]
+    assert at.session_state["phase"] == "intake", "advanced past intake on an empty case"
+    assert at.warning, "no warning shown for a case with no story"
 
 
 def test_no_model_call_is_made_just_by_opening_the_page(monkeypatch):
-    """Rendering must stay free. If an expensive call ever migrates out from
-    behind a button, a demo left open on a projector would burn quota on every
-    rerun -- and on this project's free tier, that is the evaluation budget."""
+    """Rendering must stay free."""
     import rca.pipeline
 
-    def fail(*_args, **_kwargs):  # pragma: no cover - the point is that it is not hit
-        raise AssertionError("run_rca was called during a plain page render")
+    monkeypatch.setattr(
+        rca.pipeline, "run_rca",
+        lambda *_a, **_k: pytest.fail("run_rca was called during a plain page render"),
+    )
 
-    monkeypatch.setattr(rca.pipeline, "run_rca", fail)
-
-    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
-    at.run()
+    at = _app()
 
     assert not at.exception, [e.value for e in at.exception]
