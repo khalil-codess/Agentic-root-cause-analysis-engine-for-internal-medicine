@@ -182,7 +182,15 @@ def render_decision(differential: RankedDifferential) -> None:
         st.badge("Committed", icon=":material/check_circle:", color="green")
 
 
-def render_differential(differential: RankedDifferential, *, seconds: float | None = None) -> None:
+def render_differential(
+    differential: RankedDifferential,
+    *,
+    seconds: float | None = None,
+    show_trace: bool = True,
+) -> None:
+    """`show_trace=False` where the caller has already shown this differential's
+    timeline -- the automated consultation renders one per turn, so repeating the
+    last one under the final differential would read as a second, separate run."""
     render_decision(differential)
 
     if not differential.hypotheses:
@@ -192,7 +200,8 @@ def render_differential(differential: RankedDifferential, *, seconds: float | No
         if not differential.abstained:
             st.info("No hypothesis survived citation grounding.",
                     icon=":material/filter_alt_off:")
-        render_reasoning_steps(differential, seconds=seconds)
+        if show_trace:
+            render_reasoning_steps(differential, seconds=seconds)
         return
 
     for rank, hypothesis in enumerate(differential.hypotheses, 1):
@@ -223,7 +232,8 @@ def render_differential(differential: RankedDifferential, *, seconds: float | No
                 st.markdown(f":red-badge[-{evidence.weight:.2f}] {evidence.text}")
                 st.caption(render_citation(evidence.citation))
 
-    render_reasoning_steps(differential, seconds=seconds)
+    if show_trace:
+        render_reasoning_steps(differential, seconds=seconds)
 
 
 def render_comparison(case: PatientCase) -> None:
@@ -280,8 +290,10 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
     )
 
     with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
+        started = time.monotonic()
         with st.spinner("Reviewing the presenting complaint..."):
             differential = run_rca(known)
+        render_reasoning_steps(differential, seconds=time.monotonic() - started)
     opening_top = differential.top.cause if differential.top else None
     opening_confidence = (differential.top.calibrated_confidence or 0.0) if differential.top else 0.0
 
@@ -313,20 +325,28 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
             }
         )
         with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
+            started = time.monotonic()
             with st.spinner("Re-evaluating with the new information..."):
                 differential = run_rca(known)
+            render_reasoning_steps(differential, seconds=time.monotonic() - started)
 
     converged = not differential.abstained
     with st.chat_message("assistant", avatar=DOCTOR_AVATAR):
         if converged:
             top = differential.top.cause if differential.top else "?"
-            st.write(f"**I'm confident enough to commit: {top}.**")
-        else:
-            st.write(
-                f"**I still can't commit after {turns} question(s).** "
-                f"{differential.escalation_reason or 'Escalating to the clinician.'}"
-                + (f"  \nStopped early: {stop_reason}." if stop_reason else "")
+            st.badge(
+                f"Confident enough to commit: {top}",
+                icon=":material/check_circle:", color="green",
             )
+        else:
+            st.badge(
+                f"Still cannot commit after {turns} question(s)",
+                icon=":material/pan_tool:", color="orange",
+            )
+            reason = differential.escalation_reason or "Escalating to the clinician."
+            if stop_reason:
+                reason += f" Stopped early: {stop_reason}."
+            st.caption(reason)
 
     cols = st.columns(3)
     cols[0].metric("Questions asked", turns)
@@ -348,11 +368,14 @@ def render_consultation_chat(full_case: PatientCase, max_turns: int) -> None:
     )
 
     st.subheader("Final differential (full detail)")
-    render_differential(differential)
+    render_differential(differential, show_trace=False)
     if full_case.gold_root_cause:
         hit = final_top == full_case.gold_root_cause
-        (st.success if hit else st.error)(
-            f"Top-1 vs reference: {'HIT' if hit else 'MISS'} ({final_top} vs {full_case.gold_root_cause})"
+        st.badge(
+            f"vs reference: {'HIT' if hit else 'MISS'} "
+            f"({final_top} vs {full_case.gold_root_cause})",
+            icon=":material/check:" if hit else ":material/close:",
+            color="green" if hit else "red",
         )
 
 
