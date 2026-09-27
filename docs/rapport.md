@@ -450,20 +450,33 @@ sous-chaîne et **ne lit pas la négation** : « furosémide arrêté le mois de
 déclenche `diuretic_use`, donc 0,6 de support pour l'hyponatrémie hypovolémique.
 Acceptable sur des listes de médicaments, fragile sur du texte libre.
 
-**Le quota est un plafond par minute, pas par jour — et il dépend du modèle.** La version
-précédente de ce rapport annonçait « 20 requêtes par jour et par modèle, soit ~4 cas/jour ».
-La mesure ne le confirme pas :
+**Le quota est de 500 requêtes par jour et par modèle.** Ce chiffre n'est pas déduit : il
+est renvoyé par l'API elle-même, dans le corps du 429 qui a fini par arriver.
 
-| Modèle | Charge | Throttling observé |
-|---|---|---|
-| `gemini-3.5-flash-lite` | ~96 appels en 24 min (§6.1) | **0** |
-| `gemini-3.5-flash-lite` | ~500-600 appels en 107 min (§6.2) | **5**, tous absorbés par les retries |
-| `gemini-3.6-flash` | 1er cas d'une évaluation | **2 immédiats**, ~60 s de délai demandé chacun |
+```
+Quota exceeded for metric: generate_content_free_tier_requests
+limit: 500, model: gemini-3.5-flash-lite
+quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier
+```
 
-Le facteur limitant est donc un débit par minute qui **varie fortement d'un modèle à
-l'autre** : le palier « lite » est le permissif. C'est ce qui a dimensionné les runs
-présentés, et c'est pourquoi le run puissant du §6.2 tourne sur `flash-lite` et non sur le
-modèle le plus capable accessible.
+Deux affirmations successives de ce document étaient fausses, et il vaut mieux les
+énoncer que les effacer :
+
+| Affirmation | Statut |
+|---|---|
+| « 20 requêtes par jour, soit ~4 cas/jour » | **Faux** — le plafond réel est 25 fois plus haut |
+| « une limite par minute, pas par jour » | **Faux aussi** — corrigé sur la base d'un 429 partiel, sans voir le budget journalier |
+
+Les throttlings intermittents observés pendant le run du §6.2 étaient un **lissage par
+minute à l'intérieur d'un budget journalier invisible**. Le run a consommé ~500-600
+appels : il a donc épuisé le quota du jour, ce qu'une consultation lancée le soir même a
+révélé en échouant immédiatement.
+
+Conséquence de dimensionnement, désormais chiffrable : le moteur consomme ~5 appels par
+cas, soit **~100 cas par jour et par modèle** tous runners confondus — et une évaluation à
+64 cas sur trois runners en consomme l'essentiel. C'est ce qui a dimensionné les runs
+présentés, et c'est la contrainte à opposer à toute demande d'évaluation plus large sans
+accès payant.
 
 **Ce qui n'atteint toujours pas l'ontologie.** `ontology/findings.py` lit désormais les
 labos *et* les médicaments, mais ni `pmh`, ni `comorbidities`, ni `hpi`. Une vingtaine de

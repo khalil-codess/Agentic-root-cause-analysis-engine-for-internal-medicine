@@ -117,7 +117,10 @@ s'arrêter**. Ce n'est pas la même compétence.
 
 ### Les pièges qui tuent une démo
 
-- **Le quota.** Limite **par minute et par modèle**, pas par jour : 64 cas × 3 runners
+- **Le quota.** **500 requêtes par jour et par modèle**, chiffre renvoyé par l'API
+  elle-même dans le 429. Soit ~100 cas/jour pour le moteur, à ~5 appels par cas.
+  Si on te cite « 20/jour » ou « une limite par minute » depuis une version
+  antérieure : les deux étaient faux, et c'est corrigé. 64 cas × 3 runners
   (~500-600 appels) ont tourné en 107 min sur `flash-lite` avec 5 throttlings absorbés ;
   `gemini-3.6-flash` s'est arrêté dès le premier cas. L'ancien chiffre « 20/jour, ~4
   cas/jour » était faux — si on te le cite depuis une version antérieure, c'est corrigé.

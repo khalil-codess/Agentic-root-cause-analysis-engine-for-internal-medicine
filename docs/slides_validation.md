@@ -184,7 +184,7 @@
 - **Aucun cas co-curé clinicien** — le clinicien a validé les 17 correspondances UMLS mais n'était pas disponible pour la curation
 - **Base de connaissances substituée** — MSD/Merck sous copyright ; StatPearls + Wikipedia, substitution validée par l'encadrant
 - **Paramètres non ajustés** — trois poids sont des placeholders explicites, nommés comme tels dans le code
-- **Quota** — limite par minute et propre au modèle, pas 20/jour : `flash-lite` encaisse ~500-600 appels en 107 min, `gemini-3.6-flash` s'arrête au premier cas
+- **Quota** — **500 requêtes par jour et par modèle** (chiffre renvoyé par l'API dans le 429), soit ~100 cas/jour pour le moteur : l'évaluation du §6.2 en a consommé l'essentiel
 
 ---
 

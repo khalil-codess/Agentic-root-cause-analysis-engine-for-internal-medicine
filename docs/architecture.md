@@ -399,7 +399,14 @@ nombres. Trois garde-fous :
 
 **Contrainte mesurée — corrigée le 2026-09-27.** Ce paragraphe annonçait « 20 requêtes
 par jour et par modèle, soit 4 cas/jour ». Les mesures ne le confirment pas : le facteur
-limitant est un **débit par minute**, et il varie fortement selon le modèle.
+limitant est un **quota journalier de 500 requêtes par modèle**, renvoyé par l'API
+elle-même dans le corps du 429
+(`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). Les throttlings
+intermittents observés en cours de run sont un lissage par minute **à l'intérieur
+de ce budget journalier**, et non la contrainte elle-même — une lecture qui a
+d'abord été retenue à tort, faute d'avoir vu le plafond du jour.
+
+Le moteur consomme ~5 appels par cas, soit **~100 cas par jour et par modèle**.
 
 | Modèle | Charge réelle | Throttling |
 |---|---|---|
@@ -580,7 +587,8 @@ l'est.
    fournit la garantie ; la confiance verbalisée y ajoute un signal.
 6. `ELICITED_WEIGHT` (0,35) est un **placeholder** : mesurer l'ECE du mélange contre
    celui de chaque signal seul avant de retenir une valeur.
-7. Le tier gratuit est limité **par minute et par modèle**, pas par jour (§4.13). Une
+7. Le tier gratuit plafonne à **500 requêtes par jour et par modèle** (§4.13), soit
+   ~100 cas pour le moteur à ~5 appels par cas. Une
    évaluation de 64 cas × 3 runners — ~500-600 appels — a tourné en 107 min sur
    `flash-lite` avec 5 throttlings absorbés par les retries. Le même travail sur
    `gemini-3.6-flash` s'est arrêté dès le premier cas. Dimensionner sur le modèle, pas

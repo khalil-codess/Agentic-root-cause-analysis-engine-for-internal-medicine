@@ -360,7 +360,11 @@ refuser de tourner sur un backend de développement.
 2. Le modèle par défaut n'existait plus (404). D'où `--list-models` plutôt qu'une
    valeur devinée — et un modèle **épinglé**, pas l'alias `latest`, qui changerait
    sous les pieds et casserait la reproductibilité.
-3. **Quota : une limite par minute, pas par jour — et propre à chaque modèle.**
+3. **Quota : 500 requêtes par jour et par modèle** — chiffre renvoyé par l'API,
+   pas une déduction. Noté « 20/jour » pendant des semaines, puis corrigé à tort
+   en « limite par minute » sur la foi d'un 429 partiel ; le plafond journalier
+   n'est apparu qu'en l'épuisant. Le moteur consomme ~5 appels par cas, soit
+   ~100 cas/jour.
    Noté ici « 20 requêtes/jour » pendant des semaines ; la mesure du 27/09 dit
    autre chose : ~500-600 appels en 107 min sur `flash-lite` avec 5 throttlings
    absorbés, contre un arrêt dès le premier cas sur `gemini-3.6-flash`. Le
