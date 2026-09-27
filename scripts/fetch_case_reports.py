@@ -71,6 +71,12 @@ def main() -> int:
     kept: list = []
     all_rejected: list[tuple[str, str, str]] = []
 
+    def write(case) -> None:
+        path = args.out / f"{case.case_id}.json"
+        path.write_text(
+            json.dumps(case.model_dump(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+
     for presentation, cause in targets:
         print(f"  {presentation:<13} {cause[:44]:<46}", end=" ", flush=True)
         try:
@@ -81,15 +87,16 @@ def main() -> int:
             print(f"FAILED -- {type(exc).__name__}: {exc}")
             continue
 
+        # Written per cause, not once at the end. This run costs two model calls
+        # per candidate across sixteen causes; batching every write until the
+        # last one means a stall, a quota wall or a Ctrl-C at cause fifteen
+        # throws away an hour of extraction that had already succeeded.
+        for case in cases:
+            write(case)
+
         kept.extend(cases)
         all_rejected.extend((presentation, cause, f"PMC{pmcid}: {why}") for pmcid, why in rejected)
         print(f"{len(cases)} kept, {len(rejected)} rejected")
-
-    for case in kept:
-        path = args.out / f"{case.case_id}.json"
-        path.write_text(
-            json.dumps(case.model_dump(), indent=2, ensure_ascii=False), encoding="utf-8"
-        )
 
     print(f"\nKept {len(kept)} case(s); wrote to {args.out}")
 

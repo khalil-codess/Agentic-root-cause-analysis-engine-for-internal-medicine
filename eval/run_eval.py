@@ -215,6 +215,56 @@ def regate(
     return records, failures
 
 
+def run_sequential(
+    cases: Sequence[PatientCase],
+    runner: Runner,
+    *,
+    limit: int = 0,
+    max_turns: int = 4,
+) -> dict:
+    """Score the AgentClinic consultation protocol on the test split.
+
+    The static metrics hand the engine a complete picture and score the
+    differential. This scores the *consultation*: the engine starts from the
+    opening presentation only and must ask for what it needs, which is the
+    contribution the brief takes from AgentClinic.
+
+    It is billed separately because it is expensive -- one consultation costs up
+    to `max_turns + 1` full engine runs -- so `limit` caps how many test cases it
+    is spent on, with 0 meaning no cap (the `--limit` convention used elsewhere
+    in this harness). Whether to run the protocol at all is decided by the caller:
+    `evaluate` skips it on `sequential=0` and the report says so explicitly,
+    rather than silently omitting the section.
+    """
+    from eval.agentclinic_adapter import consult, summarise as summarise_consultations
+
+    selected = list(cases)[:limit] if limit else list(cases)
+    if not selected:
+        return {"n": 0, "skipped": True}
+
+    gold = {c.case_id: c.gold_root_cause for c in selected}
+    consultations = []
+    failures: list[str] = []
+
+    for index, case in enumerate(selected, 1):
+        print(f"    consult {index}/{len(selected)} {case.case_id[:38]:<40}", end=" ", flush=True)
+        started = time.time()
+        try:
+            consultation = consult(case, max_turns=max_turns, runner=runner)
+        except Exception as exc:  # noqa: BLE001 -- one case failing must not end the protocol
+            failures.append(f"{case.case_id}: {type(exc).__name__}: {exc}")
+            print(f"FAILED -- {type(exc).__name__}")
+            continue
+        consultations.append(consultation)
+        print(f"{consultation.stop_reason:<12} {consultation.turns} q  "
+              f"{time.time() - started:>6.1f}s")
+
+    summary = summarise_consultations(consultations, gold)
+    summary["failures"] = failures
+    summary["max_turns"] = max_turns
+    return summary
+
+
 def evaluate(
     cases: Sequence[PatientCase],
     runners: dict[str, Runner],
@@ -224,6 +274,7 @@ def evaluate(
     target_risk: float = 0.2,
     seed: int | None = None,
     duplicate_threshold: float | None = 0.85,
+    sequential: int = 0,
 ) -> dict:
     """Fit on the calibration split, report on the test split, for every runner."""
     alpha = settings.conformal_alpha if alpha is None else alpha
@@ -264,6 +315,23 @@ def evaluate(
             )
         )
 
+    # The consultation protocol runs on the engine only. The baselines have no
+    # abstention-driven question loop to exercise, so running them here would
+    # measure the same static differential twice at four times the cost.
+    consultation_summary: dict = {"n": 0, "skipped": True}
+    if sequential and "rca" in runners:
+        print(f"\n[rca] AgentClinic consultation protocol "
+              f"({min(sequential, len(split.test))} of {len(split.test)} test cases)", flush=True)
+        # The protocol runs last and the JSON report is written only after this
+        # function returns, so an exception escaping here would throw away every
+        # static result behind it -- potentially hours of calls. The protocol is
+        # the optional extra; it is not allowed to take the mandatory part down.
+        try:
+            consultation_summary = run_sequential(split.test, runners["rca"], limit=sequential)
+        except Exception as exc:  # noqa: BLE001 -- recorded, static results preserved
+            print(f"    consultation protocol FAILED -- {type(exc).__name__}: {exc}")
+            consultation_summary = {"n": 0, "error": f"{type(exc).__name__}: {exc}"}
+
     model = model_signature()
     return {
         "seed": seed,
@@ -281,6 +349,7 @@ def evaluate(
         "split": split.manifest,
         "gate": gate_info,
         "runners": {r.name: {"summary": r.summary, "failures": r.failures} for r in reports},
+        "sequential": consultation_summary,
     }
 
 
@@ -326,6 +395,27 @@ def format_comparison(result: dict) -> str:
                 f"  WARNING: calibration set too small for alpha={gate['alpha']} on "
                 f"{gate['degenerate_presentations']} -- prediction sets contain every cause"
             )
+
+    # Reported apart from the static metrics on purpose: reaching the right
+    # answer once handed everything is not the same as knowing what to ask for.
+    sequential = result.get("sequential") or {}
+    lines.append("")
+    if sequential.get("error"):
+        # Distinct from "not run": the protocol was asked for and broke. Printing
+        # the skip message here would report a failure as a deliberate omission.
+        lines.append(f"AgentClinic consultation protocol: FAILED -- {sequential['error']}")
+    elif sequential.get("skipped") or not sequential.get("n"):
+        lines.append("AgentClinic consultation protocol: not run (--sequential 0)")
+    else:
+        lines.append(f"AgentClinic consultation protocol ({sequential['n']} cases, "
+                     f"budget {sequential.get('max_turns', '?')} questions)")
+        lines.append(f"  converged (engine committed)     {sequential['converged']:.3f}")
+        lines.append(f"  accuracy                         {sequential['accuracy']:.3f}")
+        lines.append(f"  accuracy when committed          {sequential['accuracy_when_committed']:.3f}")
+        lines.append(f"  mean questions asked             {sequential['mean_questions']:.2f}")
+        if sequential.get("failures"):
+            lines.append(f"  failures: {len(sequential['failures'])} "
+                         f"(first: {sequential['failures'][0]})")
     return "\n".join(lines)
 
 
@@ -360,6 +450,9 @@ def main() -> int:
     parser.add_argument("--alpha", type=float, default=None)
     parser.add_argument("--target-risk", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--sequential", type=int, default=0,
+                        help="run the AgentClinic consultation protocol on this many test cases "
+                             "(0 = skip; costs up to 5 engine runs per case)")
     parser.add_argument("--out", type=Path, default=None, help="write the full report as JSON")
     args = parser.parse_args()
 
@@ -385,6 +478,7 @@ def main() -> int:
         alpha=args.alpha,
         target_risk=args.target_risk,
         seed=args.seed,
+        sequential=args.sequential,
     )
     print(format_comparison(result))
 
