@@ -1,0 +1,75 @@
+{
+  "case_id": "demo_thiazide_hyponatraemia",
+  "presentation": "hyponatremia",
+  "demographics": {
+    "age": 74,
+    "sex": "F"
+  },
+  "hpi": "Ten days of increasing unsteadiness, nausea and two falls at home. A new blood-pressure tablet was started three weeks ago. On examination there are dry mucous membranes and reduced skin turgor; jugular venous pressure is not visible; blood pressure 112/68 lying, falling to 94/58 on standing, with a pulse rise of 18 beats per minute. No oedema.",
+  "pmh": [
+    "hypertension",
+    "osteoarthritis"
+  ],
+  "medications": [
+    "indapamide 2.5 mg daily",
+    "paracetamol 1 g as required"
+  ],
+  "comorbidities": [],
+  "labs": [
+    {
+      "name": "sodium",
+      "value": 121.0,
+      "unit": "mmol/L",
+      "reference_low": 135.0,
+      "reference_high": 145.0
+    },
+    {
+      "name": "serum_osmolality",
+      "value": 255.0,
+      "unit": "mOsm/kg",
+      "reference_low": 275.0,
+      "reference_high": 295.0
+    },
+    {
+      "name": "urine_osmolality",
+      "value": 380.0,
+      "unit": "mOsm/kg",
+      "reference_low": 50.0,
+      "reference_high": 1200.0
+    },
+    {
+      "name": "urine_sodium",
+      "value": 45.0,
+      "unit": "mmol/L",
+      "reference_low": 20.0,
+      "reference_high": 40.0
+    },
+    {
+      "name": "potassium",
+      "value": 3.1,
+      "unit": "mmol/L",
+      "reference_low": 3.5,
+      "reference_high": 5.0
+    },
+    {
+      "name": "tsh",
+      "value": 2.4,
+      "unit": "mIU/L",
+      "reference_low": 0.4,
+      "reference_high": 4.0
+    },
+    {
+      "name": "morning_cortisol",
+      "value": 455.0,
+      "unit": "nmol/L",
+      "reference_low": 140.0,
+      "reference_high": 690.0
+    }
+  ],
+  "gold_root_cause": "Hypovolaemic hyponatraemia",
+  "gold_differential": [
+    "Hypovolaemic hyponatraemia",
+    "SIADH"
+  ],
+  "provenance": "textbook demo case, written for the demo; no real patient"
+}

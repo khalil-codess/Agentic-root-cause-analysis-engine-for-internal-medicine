@@ -20,7 +20,12 @@ dist/
 data/kb_sources/
 data/ddxplus/
 data/synthetic/
-data/eval_cases/
+# Trailing `/*` rather than `/`: git cannot re-include a file whose parent
+# directory is excluded, so `data/eval_cases/` followed by a `!` rule silently
+# won nothing -- the demo cases below were ignored along with everything else,
+# and a fresh clone had no cases at all. Excluding the directory's *contents*
+# leaves the negation able to rescue individual files.
+data/eval_cases/*
 data/case_reports/
 data/eval_corpus/
 data/agentclinic/

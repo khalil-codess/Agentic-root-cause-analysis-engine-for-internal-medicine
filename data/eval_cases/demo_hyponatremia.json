@@ -1,0 +1,31 @@
+{
+  "case_id": "demo_hyponatremia",
+  "presentation": "hyponatremia",
+  "demographics": {
+    "age": 68,
+    "sex": "F"
+  },
+  "hpi": "Three weeks of progressive nausea, lethargy and intermittent confusion. No vomiting, no diarrhoea, no diuretic use. On examination she is clinically euvolaemic: no oedema, normal skin turgor, jugular venous pressure not raised, blood pressure 128/76 with no postural drop.",
+  "pmh": [
+    "small cell lung carcinoma diagnosed 4 months ago",
+    "hypertension"
+  ],
+  "labs": [
+    {"name": "serum_sodium", "value": 122, "unit": "mmol/L", "reference_low": 135, "reference_high": 145},
+    {"name": "serum_osmolality", "value": 258, "unit": "mOsm/kg", "reference_low": 275, "reference_high": 295},
+    {"name": "urine_osmolality", "value": 420, "unit": "mOsm/kg", "reference_low": 50, "reference_high": 1200},
+    {"name": "urine_sodium", "value": 55, "unit": "mmol/L", "reference_low": null, "reference_high": null},
+    {"name": "serum_potassium", "value": 4.1, "unit": "mmol/L", "reference_low": 3.5, "reference_high": 5.1},
+    {"name": "serum_creatinine", "value": 68, "unit": "umol/L", "reference_low": 45, "reference_high": 90},
+    {"name": "serum_glucose", "value": 5.2, "unit": "mmol/L", "reference_low": 3.9, "reference_high": 5.8},
+    {"name": "tsh", "value": 2.1, "unit": "mIU/L", "reference_low": 0.4, "reference_high": 4.0},
+    {"name": "morning_cortisol", "value": 480, "unit": "nmol/L", "reference_low": 170, "reference_high": 500}
+  ],
+  "medications": [
+    "amlodipine 5 mg daily"
+  ],
+  "comorbidities": [
+    "small cell lung carcinoma"
+  ],
+  "gold_root_cause": "SIADH"
+}
