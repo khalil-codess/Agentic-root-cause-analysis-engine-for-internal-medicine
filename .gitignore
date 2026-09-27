@@ -8,7 +8,12 @@ build/
 dist/
 
 # Env / secrets
+# Glob, not just `.env`: a bare `.env` rule leaves `.env.bak`, `.env.local` and
+# any other hand-made copy tracked, and those carry the same live keys. One such
+# backup was created during a config change and would have been committed.
 .env
+.env.*
+!.env.example
 *.key
 
 # Data — licensed / PHI-bearing sources stay out of VCS
@@ -36,6 +41,28 @@ outputs/
 *.log
 .pytest_cache/
 .ruff_cache/
+
+# ...except the evaluation reports themselves. The write-up cites these as its
+# source of record, and §8.4 of the brief asks for reproducible experiments — a
+# number whose provenance is untracked cannot be checked by a reviewer. They are
+# a few kB of JSON carrying the split manifest, the model signature and the
+# metrics; the verbose run logs beside them stay ignored.
+!outputs/
+!outputs/*.json
+
+# LaTeX report: track the sources, not the build products.
+report/main.pdf
+report/*.aux
+report/*.bbl
+report/*.bcf
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
+report/*.run.xml
 
 
 # Local Claude Code tooling config (session/machine-specific, not part of the deliverable)
