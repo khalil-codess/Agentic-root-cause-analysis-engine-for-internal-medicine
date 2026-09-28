@@ -61,19 +61,32 @@ pytest                                  # unit tests (LLM/Qdrant mocked)
 `__main__`. `--sequential N` is billed separately because one consultation costs
 up to five engine runs.
 
-## Live demo (reasoning-transparency)
+## Live consultation
 
 ```bash
 pip install -e ".[demo]"
 streamlit run demo/app.py
 ```
 
-A Streamlit UI over the real pipeline — pick a real case (evaluation demo, PMC case
-report, or synthetic vignette) or build one by hand, then run it live against the
-configured LLM and Qdrant. Nothing is precomputed: citations, confidence, the
-abstention decision, and the full reasoning trace all come from an actual run. The
-model badge mirrors `eval/run_eval.py`'s integrity guard — a development backend is
-flagged, exactly as in the written evaluation reports.
+A consultation in three phases: describe the patient, answer what the engine asks,
+read the root cause it commits to. **You** answer — the engine names its own
+uncertainty, asks for the finding that would resolve it, and re-reasons after every
+answer, committing only when it can ground a cause in the knowledge base.
+
+Nothing is precomputed. Citations, calibrated confidence, the abstention decision
+and the reasoning timeline all come from an actual run against the configured model
+and Qdrant.
+
+Enter laboratory results through **Add a result** rather than typing them into the
+chat: the causal ontology is keyed on findings derived from `case.labs`, so a value
+mentioned in prose reaches the model but never reaches the clinician-weighted edges.
+
+**The screen does not say which model answered.** That banner was removed by
+request, and a development backend produces output indistinguishable from the
+mandated model's. The guarantee still holds where numbers are published —
+`eval/run_eval.py` stamps the model signature into every report, and
+`require_mandated_model` refuses to produce reportable output on a development
+backend — but do not read a figure off this screen and quote it as a result.
 
 ## Repository layout
 

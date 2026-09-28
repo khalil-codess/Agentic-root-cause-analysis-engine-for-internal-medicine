@@ -129,17 +129,29 @@ audits de données, protocole d'évaluation, résultats avec leur lecture honnê
 Application Streamlit branchée sur le **vrai pipeline** : chaque exécution appelle
 l'agent LangGraph réel, la base Qdrant réelle et le LLM configuré. Rien n'est précalculé.
 
-- **Analyse statique** — le dossier complet d'un coup ; affiche la bannière de décision,
-  la chaîne de preuves avec citations cliquables, la confiance, et la trace de
-  raisonnement intégrale
-- **Chat interactif** — le patient s'ouvre sur sa plainte seule, résultats biologiques
-  cachés ; le moteur interroge pas à pas et l'utilisateur peut intervenir
-- **Consultation automatique** — le moteur mène seul l'interrogatoire, façon OSCE
-- **Comparaison aux baselines** — les trois runners côte à côte, en direct
+L'application a été refondue en **outil de consultation** plutôt qu'en démonstrateur.
+Trois phases :
 
-Le badge de modèle reproduit exactement l'estampille que `eval/run_eval.py` appose sur
-chaque rapport : un backend de développement est signalé à l'écran comme il l'est à
-l'écrit.
+- **Le patient** — on décrit le cas ; tout ce qu'on omet, le moteur le demandera
+- **La consultation** — le moteur énonce sa propre incertitude et demande le finding
+  qui la lèverait ; **c'est le clinicien qui répond**, et le moteur re-raisonne après
+  chaque réponse. Les résultats biologiques se saisissent en valeurs structurées, et
+  non en texte libre : l'ontologie causale est indexée sur `case.labs`, donc une
+  natrémie citée en prose atteint le modèle mais jamais les arêtes pondérées
+- **La cause racine** — le différentiel classé, la chaîne de preuves avec citations
+  cliquables, la confiance calibrée, et la chronologie de raisonnement réellement
+  parcourue
+
+La transparence exigée par le §8.3 reste donc à l'écran — c'est le cadrage qui change,
+d'une démonstration vers un outil.
+
+> **Écart à signaler.** Le badge de modèle a été **retiré de l'écran** à la demande.
+> Un backend de développement produit une sortie indiscernable de celle du modèle
+> imposé, et l'interface ne les distingue plus. La garantie subsiste là où des
+> chiffres sont publiés — `eval/run_eval.py` estampille la signature du modèle dans
+> chaque rapport, et `require_mandated_model` refuse de produire une sortie
+> reportable sur un backend de développement — mais **aucun chiffre lu à l'écran ne
+> doit être cité comme résultat**.
 
 ---
 

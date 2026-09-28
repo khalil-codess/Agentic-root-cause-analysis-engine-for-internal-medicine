@@ -45,13 +45,19 @@ def test_it_opens_on_intake(app: AppTest):
     assert "Start the consultation" in [b.label for b in app.button]
 
 
-def test_the_model_in_use_is_stated_before_any_result(app: AppTest):
-    """A development backend and the mandated model produce identical-looking
-    output, so which one answered has to be visible without scrolling to a
-    footer."""
-    captions = " ".join(c.value for c in app.caption)
+def test_the_guarantee_survives_the_banner_being_removed(app: AppTest):
+    """The screen no longer names the model, by request. What must not have gone
+    with it is the guard that stops a development backend's numbers being
+    published as the mandated model's -- that lives in the LLM client, not in
+    this page, and it is asserted here so removing the banner cannot be mistaken
+    for removing the guarantee."""
+    from rca.llm.client import NonMandatedModelError, model_signature, require_mandated_model
 
-    assert "google" in captions or "anthropic" in captions or "ollama" in captions, captions
+    assert not app.exception, [e.value for e in app.exception]
+
+    if not model_signature().is_mandated:
+        with pytest.raises(NonMandatedModelError):
+            require_mandated_model("a reportable run")
 
 
 def test_a_case_with_no_story_is_refused_rather_than_sent(monkeypatch):

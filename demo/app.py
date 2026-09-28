@@ -191,24 +191,14 @@ def stepper() -> None:
             row.badge(label, icon=icon, color="gray")
 
 
-def model_note() -> None:
-    """Which model answered. Kept in front of the results, not in a footer: a
-    development backend and the mandated one produce identical-looking output."""
-    from rca.llm.client import model_signature
-
-    try:
-        signature = model_signature()
-    except Exception as exc:  # noqa: BLE001
-        st.error(f"No model configured: {exc}", icon=":material/error:")
-        return
-
-    if signature.is_mandated:
-        st.caption(f":green-badge[:material/verified: {signature}] the mandated model")
-    else:
-        st.caption(
-            f":orange-badge[:material/science: {signature}] development backend, "
-            "not the mandated Claude Opus 4.x -- outputs are real, but not headline results"
-        )
+#: The model banner that used to sit under the title was removed on request.
+#: Note what that costs, because it is not nothing: a development backend and
+#: the mandated model produce identical-looking output, and the screen no longer
+#: distinguishes them. The signature is still stamped into every evaluation
+#: report by `eval/run_eval.py`, and `require_mandated_model` still refuses to
+#: produce reportable output on a development backend -- so the guarantee is
+#: intact where numbers are published. It is only this screen that is now silent
+#: about which model answered.
 
 
 def render_reasoning(differential: RankedDifferential, seconds: float | None) -> None:
@@ -495,7 +485,6 @@ st.caption(
     "Describe the patient, answer what the engine asks, and it names the root "
     "cause -- with the evidence it used and the reasoning it followed."
 )
-model_note()
 st.space("small")
 stepper()
 st.space("medium")
