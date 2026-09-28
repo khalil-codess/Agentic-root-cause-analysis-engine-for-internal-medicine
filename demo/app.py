@@ -49,6 +49,15 @@ st.set_page_config(
 ENGINE_AVATAR = ":material/stethoscope:"
 CLINICIAN_AVATAR = ":material/person:"
 
+# The three phases, in order, with what to call them on screen. Ordered so the
+# stepper can tell done from current from still to come by index alone.
+PHASE_ORDER = ("intake", "consult", "result")
+PHASE_META = {
+    "intake": ("Patient", ":material/assignment_ind:"),
+    "consult": ("Consultation", ":material/forum:"),
+    "result": ("Root cause", ":material/target:"),
+}
+
 
 # --------------------------------------------------------------------------- #
 # State                                                                        #
@@ -163,6 +172,25 @@ def add_lab(name: str, value: float, unit: str, low: float | None, high: float |
 # --------------------------------------------------------------------------- #
 # Rendering                                                                    #
 # --------------------------------------------------------------------------- #
+def stepper() -> None:
+    """Where you are in the encounter: done, here, still to come.
+
+    A consultation is a sequence, and without this the app gives no sense of
+    progress -- the intake form and the result page look like unrelated screens
+    rather than two ends of the same visit.
+    """
+    current = PHASE_ORDER.index(st.session_state["phase"])
+    row = st.container(horizontal=True, vertical_alignment="center")
+    for index, phase in enumerate(PHASE_ORDER):
+        label, icon = PHASE_META[phase]
+        if index < current:
+            row.badge(label, icon=":material/check:", color="green")
+        elif index == current:
+            row.badge(f"**{label}**", icon=icon, color="primary")
+        else:
+            row.badge(label, icon=icon, color="gray")
+
+
 def model_note() -> None:
     """Which model answered. Kept in front of the results, not in a footer: a
     development backend and the mandated one produce identical-looking output."""
@@ -393,36 +421,55 @@ def consultation() -> None:
 def result() -> None:
     differential: RankedDifferential | None = st.session_state["differential"]
 
-    st.subheader("Result")
     if differential is None:
         st.info("The engine never produced an assessment.", icon=":material/help:")
     elif differential.abstained:
-        st.badge("No cause could be grounded -- escalating",
-                 icon=":material/pan_tool:", color="orange")
-        st.caption(
-            differential.escalation_reason
-            or "The engine will not commit on the evidence it could retrieve."
-        )
+        # The refusal gets the same visual weight as an answer would. Shrinking
+        # it into a footnote would teach the reader that abstaining is a
+        # degraded outcome, when it is the one the safety gate exists to produce.
+        with st.container(border=True):
+            st.badge("No cause could be grounded", icon=":material/pan_tool:",
+                     color="orange", width="stretch")
+            st.subheader("Escalating to a clinician", text_alignment="center")
+            st.caption(
+                differential.escalation_reason
+                or "The engine will not commit on the evidence it could retrieve.",
+                text_alignment="center",
+            )
         st.caption(
             "This is the safety gate, not a failure: the engine refuses rather than "
-            "guessing when nothing in the knowledge base supports a cause."
+            "guessing when nothing in the knowledge base supports a cause.",
+            text_alignment="center",
         )
     elif differential.top:
-        st.badge("Most likely root cause", icon=":material/check_circle:", color="green")
-        st.title(differential.top.cause)
         confidence = differential.top.calibrated_confidence or 0.0
-        st.caption(
-            f"Calibrated confidence {confidence:.0%}, after "
-            f"{st.session_state['turns']} answer(s) from you."
-        )
+        with st.container(border=True):
+            st.caption("Most likely root cause", text_alignment="center")
+            st.title(differential.top.cause, text_alignment="center")
+            st.progress(min(max(confidence, 0.0), 1.0))
+
+            figures = st.container(horizontal=True, horizontal_alignment="center")
+            figures.metric("Confidence", f"{confidence:.0%}", width="content")
+            figures.metric("Your answers", st.session_state["turns"], width="content")
+            figures.metric(
+                "Causes weighed", len(differential.hypotheses), width="content",
+            )
+            figures.metric(
+                "Citations",
+                sum(len(h.supporting) + len(h.contradicting)
+                    for h in differential.hypotheses),
+                width="content",
+            )
+
+    st.space("medium")
 
     if differential is not None and differential.hypotheses:
-        st.subheader("Why")
+        st.subheader("Why", icon=":material/account_tree:")
         for rank, hypothesis in enumerate(differential.hypotheses, 1):
             render_cause(rank, hypothesis)
         render_reasoning(differential, st.session_state["seconds"])
 
-    with st.expander("The case as the engine finally saw it"):
+    with st.expander("The case as the engine finally saw it", icon=":material/description:"):
         case: PatientCase = st.session_state["case"]
         st.write(case.hpi)
         if case.labs:
@@ -443,12 +490,15 @@ def result() -> None:
 # --------------------------------------------------------------------------- #
 # Page                                                                         #
 # --------------------------------------------------------------------------- #
-st.title("Live consultation")
+st.title("Live consultation", icon=":material/stethoscope:")
 st.caption(
     "Describe the patient, answer what the engine asks, and it names the root "
     "cause -- with the evidence it used and the reasoning it followed."
 )
 model_note()
+st.space("small")
+stepper()
+st.space("medium")
 
 PHASES = {"intake": intake, "consult": consultation, "result": result}
 PHASES[st.session_state["phase"]]()

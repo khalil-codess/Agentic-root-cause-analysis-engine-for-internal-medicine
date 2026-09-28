@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from rca.schemas import Hypothesis, PatientCase, RankedDifferential
+from rca.schemas import Evidence, Hypothesis, PatientCase, RankedDifferential
 
 APP = str(Path(__file__).resolve().parent.parent / "demo" / "app.py")
 
@@ -94,3 +94,51 @@ def test_a_result_with_spaces_in_its_name_is_normalised(consulting: AppTest):
     _add_result(consulting, "Urine Sodium", 45.0)
 
     assert consulting.session_state["case"].labs[-1].name == "urine_sodium"
+
+
+# --------------------------------------------------------------------------- #
+# The result page                                                              #
+# --------------------------------------------------------------------------- #
+def _committed(case: PatientCase) -> RankedDifferential:
+    supporting = Evidence(
+        text="Ferritin 6.0 ng/mL confirms iron deficiency.", weight=0.95,
+        polarity="supports", citation="Wikipedia -- Iron-deficiency anemia [https://example/a]",
+    )
+    contradicting = Evidence(
+        text="A very low ferritin argues against anaemia of chronic disease.",
+        weight=0.70, polarity="contradicts", citation="StatPearls [https://example/b]",
+    )
+    return RankedDifferential(
+        case_id=case.case_id, presentation=case.presentation,
+        hypotheses=[
+            Hypothesis(cause="Iron-deficiency anaemia", raw_score=0.8,
+                       calibrated_confidence=0.41, supporting=[supporting]),
+            Hypothesis(cause="Anaemia of chronic disease", raw_score=0.1,
+                       calibrated_confidence=0.05, contradicting=[contradicting]),
+        ],
+        abstained=False,
+        reasoning_trace=["input: stub", "abstain_gate: abstained=False"],
+    )
+
+
+def test_the_result_leads_with_the_cause_and_its_figures(monkeypatch):
+    """The result page is the one a clinician reads. It has to name the cause as
+    a headline and show what the number rests on -- how many causes were weighed
+    and how many citations were produced -- not just a bare percentage."""
+    import rca.pipeline
+
+    monkeypatch.setattr(rca.pipeline, "run_rca", _committed)
+
+    at = AppTest.from_file(APP, default_timeout=120)
+    at.run()
+    at.text_area[0].set_value("Three months of worsening fatigue.")
+    at.button[0].click().run()
+
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["phase"] == "result"
+    assert "Iron-deficiency anaemia" in [t.value for t in at.title]
+
+    figures = {m.label: m.value for m in at.metric}
+    assert figures["Confidence"] == "41%"
+    assert figures["Causes weighed"] == "2"
+    assert figures["Citations"] == "2", "evidence across all hypotheses should be counted"
