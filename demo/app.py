@@ -149,6 +149,10 @@ def add_lab(name: str, value: float, unit: str, low: float | None, high: float |
         reference_low=low, reference_high=high,
     )
     st.session_state["case"] = case.model_copy(update={"labs": [*case.labs, lab]})
+    # Counted like any other answer. Supplying a result *is* answering the
+    # question the engine asked; leaving it out of the tally reported "after 0
+    # answers from you" on a consultation the clinician had in fact driven.
+    st.session_state["turns"] += 1
     st.session_state["history"].append(
         ("clinician", f"{lab.name.replace('_', ' ')} = {value}{' ' + unit if unit else ''}")
     )
