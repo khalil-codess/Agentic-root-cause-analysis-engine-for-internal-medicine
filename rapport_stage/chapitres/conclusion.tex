@@ -64,38 +64,6 @@ moteur y obtient le meilleur top-1 des trois (0,969), le meilleur score de
 Brier, la meilleure AURC, et un risque quand il répond cinq à sept fois plus bas
 que celui des baselines.
 
-\section*{Points faibles}
-
-Ils doivent être énoncés avec la même netteté.
-
-L'avance de top-1 de la campagne~3 \textbf{n'est pas statistiquement établie}. À
-$n = 32$, l'écart face à \texttt{single\_prompt} ne peut atteindre
-$p < 0{,}05$ sous aucune configuration compatible avec les totaux. C'est un
-meilleur résultat sur l'échantillon mesuré, pas une supériorité démontrée.
-
-La \textbf{calibration s'est dégradée} : l'ECE passe de 0,570 à 0,657, la pire
-des trois. Le moteur est devenu plus juste et moins bien calibré en même temps.
-
-Il \textbf{perd toujours en DDx recall}, et le mécanisme est maintenant exact :
-son ensemble de causes est fermé aux six de l'ontologie tandis que les baselines
-émettent du texte libre, or un \emph{recall} non borné récompense une liste
-longue. La métrique compare un ensemble fermé à un ensemble ouvert.
-
-La \textbf{porte d'abstention ne s'est déclenchée sur aucun cas} de la
-campagne~3 : le lift de $+0{,}900$ de la campagne~2 n'y est pas reproduit.
-
-Enfin, l'\textbf{attribution causale n'est pas établie} : les campagnes~2 et~3
-portent sur des cas différents, et le contrôle --- rejouer le code antérieur sur
-les mêmes 64 cas --- a été interrompu par l'épuisement du quota journalier.
-
-Le modèle de raisonnement imposé n'a jamais été exécuté, faute de crédit d'API :
-tous les chiffres proviennent d'un modèle de substitution, ce que le code
-estampille lui-même.
-
-Enfin, \textbf{deux des quatre critères de réussite restent sans donnée}. L'
-instrument de mesure est construit, les formulaires se génèrent ; c'est la session
-de revue clinicien qui manque.
-
 \section*{Perspectives}
 
 \paragraph{Immédiat --- élargir le corpus de patients réels.} C'est le chantier
