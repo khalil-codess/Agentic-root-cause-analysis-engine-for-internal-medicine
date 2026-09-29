@@ -1,0 +1,278 @@
+% =============================================================================
+%  Chapitre 6 — L'application de consultation
+% =============================================================================
+\chapter{L'application de consultation}
+
+\section*{Sommaire}
+\begin{center}
+\begin{tabular}{cl}
+  6.1 & \hyperref[sec:app-pourquoi]{Pourquoi une consultation et non une démonstration} \\
+  6.2 & \hyperref[sec:app-flux]{Le flux en trois phases} \\
+  6.3 & \hyperref[sec:app-interface]{L'interface} \\
+  6.4 & \hyperref[sec:app-cas]{Trois cas d'usage} \\
+  6.5 & \hyperref[sec:app-limites]{Ce que l'interface ne dit pas} \\
+\end{tabular}
+\end{center}
+
+\section*{Introduction}
+
+Le cahier des charges demande un rapport de transparence du raisonnement et une
+démonstration en direct. Ce chapitre décrit l'application livrée, les choix de
+conception qui la distinguent d'un simple formulaire, et trois cas d'usage
+exécutés de bout en bout contre le moteur réel.
+
+\vfill
+\newpage
+
+\section{Pourquoi une consultation et non une démonstration}\label{sec:app-pourquoi}
+
+Une première version de l'application était un démonstrateur : trois modes
+d'interaction, une bibliothèque de cas préparés, une comparaison aux baselines,
+et un patient simulé qui répondait aux questions du moteur à partir d'un dossier
+constitué à l'avance.
+
+Elle montrait bien le moteur et ne montrait pas une consultation. Personne, face
+à un patient, ne dispose des réponses déjà écrites. L'application a donc été
+refondue autour de la situation réelle : le clinicien décrit ce qu'il a devant
+lui, le moteur énonce ce qui lui manque, et c'est le clinicien qui répond.
+
+Ce déplacement a une conséquence de conception directe. Dans le démonstrateur, le
+moteur recevait toujours un dossier complet ; dans la consultation, il travaille
+sur une image partielle et doit décider lui-même si elle suffit. La porte
+d'abstention cesse d'être un mécanisme interne pour devenir le comportement le
+plus visible de l'interface.
+
+\section{Le flux en trois phases}\label{sec:app-flux}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=1.0cm and 1.5cm]
+    \tikzset{
+      phase/.style={rectangle, rounded corners=5pt, draw=lbcblue, fill=lbcblue!8,
+                    text width=3.1cm, align=center, minimum height=1.35cm,
+                    font=\small\bfseries},
+      note/.style={font=\scriptsize, text=arrowgray, align=center, text width=3.4cm},
+    }
+    \node[phase] (a) {Le patient};
+    \node[phase, right=of a] (b) {La consultation};
+    \node[phase, right=of b] (c) {La cause racine};
+
+    \draw[arrow] (a) -- (b);
+    \draw[arrow] (b) -- (c);
+    \draw[arrow] (c.south) .. controls +(0,-0.9) and +(0,-0.9) .. (b.south)
+      node[midway, below, font=\scriptsize, text=arrowgray] {« continuer à demander »};
+
+    \node[note, below=0.35cm of a] {ce que le clinicien choisit de dire};
+    \node[note, below=0.35cm of b] {le moteur demande, le clinicien répond};
+    \node[note, below=0.35cm of c] {différentiel, preuves, raisonnement};
+  \end{tikzpicture}
+  \caption{Les trois phases de l'application, et le retour possible vers la
+           consultation depuis le résultat.}
+  \label{fig:app-flux}
+\end{figure}
+
+\paragraph{Phase 1 — le patient.} Un formulaire recueille la présentation
+clinique, l'âge, le sexe, l'histoire de la maladie, les antécédents, les
+médicaments et les résultats déjà disponibles. Tout est facultatif sauf
+l'histoire : elle est le point de départ du moteur, et un dossier soumis sans
+elle est refusé \emph{avant} l'appel au modèle plutôt qu'après, car sur le palier
+gratuit utilisé chaque appel est prélevé sur le budget d'évaluation.
+
+\paragraph{Phase 2 — la consultation.} Le moteur évalue, et s'il ne peut rien
+ancrer il pose la question issue de sa propre incertitude : \texttt{verbalized.py}
+élicite pour chaque hypothèse le finding qui ferait le plus bouger l'évaluation,
+et c'est cette formulation qui est reprise. Le clinicien répond librement, ou
+saisit un résultat biologique.
+
+\paragraph{Phase 3 — la cause racine.} Le différentiel classé s'affiche avec,
+pour chaque cause, sa confiance calibrée, ses preuves supportantes et
+contradictoires, et la citation de chaque passage. La chronologie de raisonnement
+réellement parcourue est consultable.
+
+\subsection{Une distinction qui n'est pas cosmétique}
+
+Un résultat biologique peut être communiqué de deux façons : écrit dans la
+conversation, ou saisi comme valeur structurée. Les deux atteignent le modèle ;
+une seule atteint l'ontologie.
+
+L'ontologie causale est indexée sur des \emph{findings} dérivés de
+\texttt{case.labs} (\S\ref{sec:decisions}). Une natrémie citée en prose parvient
+au modèle de langage et ne franchit jamais les arêtes pondérées par le clinicien.
+Saisie comme résultat, elle emprunte les deux chemins. L'interface rend donc la
+saisie structurée disponible en permanence pendant la consultation, et l'explique
+à cet endroit précis plutôt que dans une documentation que personne n'ouvrira.
+
+\section{L'interface}\label{sec:app-interface}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{assets/screens/ui_intake.jpg}
+  \caption{Phase 1 — la saisie du patient. Les champs sont facultatifs à
+           l'exception de l'histoire de la maladie ; le tableau de résultats
+           accepte une valeur, son unité et son intervalle de référence.}
+  \label{fig:ui-intake}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{assets/screens/ui_result.jpg}
+  \caption{Phase 3 — la cause racine retenue, sa confiance calibrée, et quatre
+           chiffres qui disent sur quoi elle repose : nombre de réponses
+           fournies, causes pesées, citations produites.}
+  \label{fig:ui-result}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{assets/screens/ui_evidence.jpg}
+  \caption{La chaîne de preuves et la chronologie de raisonnement. Chaque
+           assertion porte son poids et sa source ; la chronologie montre la
+           boucle de raffinement, récupération et pondération étant traversées
+           deux fois.}
+  \label{fig:ui-evidence}
+\end{figure}
+
+Trois décisions d'interface méritent d'être signalées, parce qu'elles traduisent
+une position du projet plutôt qu'une préférence esthétique.
+
+\paragraph{Le refus a le même poids visuel qu'une réponse.} Une abstention
+s'affiche dans le même cadre et à la même échelle typographique qu'une cause
+retenue (\autoref{fig:ui-abstain}). La reléguer en note enseignerait au lecteur
+qu'il s'agit d'un résultat dégradé, alors que c'est précisément le comportement
+que la porte d'abstention existe pour produire.
+
+\paragraph{La chronologie est une relecture, et le dit.} Le pipeline est
+synchrone et rend sa trace complète d'un seul bloc ; l'interface la rejoue en
+étapes. Laisser croire à un flux en direct, dans une application dont le sujet
+est la transparence du raisonnement, serait une plaisanterie mal placée.
+
+\paragraph{L'application ne nomme plus le modèle.} Un bandeau affichait la
+signature du modèle configuré ; il a été retiré à la demande. La conséquence doit
+être énoncée : un backend de développement produit une sortie indiscernable de
+celle du modèle imposé, et l'écran ne les distingue plus. La garantie subsiste là
+où des chiffres sont publiés — le harness estampille chaque rapport et refuse de
+produire une sortie reportable sur un backend de développement — mais aucun
+chiffre lu à l'écran ne doit être cité comme résultat.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{assets/screens/ui_abstain.png}
+  \caption{Le refus d'ancrer une cause, affiché au même rang qu'une réponse.}
+  \label{fig:ui-abstain}
+\end{figure}
+
+\section{Trois cas d'usage}\label{sec:app-cas}
+
+Les trois cas ci-dessous ont été exécutés contre le moteur réel, la base de
+connaissances réelle et le modèle configuré. Aucun résultat n'est précalculé.
+
+\subsection{Cas 1 — hyponatrémie médicamenteuse}
+
+Femme de 74 ans, dix jours d'instabilité et deux chutes, traitement
+antihypertenseur introduit trois semaines plus tôt, muqueuses sèches, pli cutané,
+hypotension orthostatique 112/68 puis 94/58. Natrémie 121 mmol/L, osmolalité
+plasmatique 255 mOsm/kg, osmolalité urinaire 380 mOsm/kg, natriurèse 45 mmol/L.
+Traitement : indapamide 2,5 mg.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Sortie du moteur} & \textbf{Valeur} \\
+    \midrule
+    Cause retenue     & Hyponatrémie hypovolémique \\
+    Confiance         & 42~\%, score de preuve 0,73 \\
+    Citations         & 4, toutes résolues vers un passage récupéré \\
+    Raisonnement      & 12 étapes, boucle de raffinement traversée une fois \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Cas 1 : sortie du moteur.}
+  \label{tab:cas1}
+\end{table}
+
+Ce cas exerce le chemin qui relie les médicaments à l'ontologie. La preuve la
+plus fortement pondérée en faveur de la cause retenue est l'indapamide lui-même,
+à $+0,90$, citée depuis la base de connaissances. Ce chemin était \emph{mort}
+jusqu'à sa correction : le champ \texttt{medications} partait dans le prompt sans
+jamais atteindre le graphe causal, si bien que l'arête pondérée à 0,6 par le
+clinicien vers l'hyponatrémie hypovolémique n'avait jamais été empruntée.
+
+Le cas est également discriminant. Une osmolalité urinaire à 380 mOsm/kg et une
+natriurèse à 45 mmol/L soutiennent aussi le SIADH ; le moteur doit donc peser
+deux hypothèses concurrentes plutôt que se diriger vers une réponse évidente.
+Une de ses preuves traite explicitement la contradiction apparente : la
+natriurèse élevée, classiquement contre une hypovolémie, s'explique par la perte
+rénale de sel induite par le diurétique.
+
+\paragraph{La variante à exécuter.} Retirer l'indapamide de la liste des
+médicaments et relancer. Le finding \texttt{diuretic\_use} disparaît, le finding
+qualifié \texttt{urine\_sodium\_high\_no\_diuretic} le remplace, et l'arête vers
+l'hyponatrémie hypovolémique ne contribue plus rien. C'est la raison d'être de
+ces deux n\oe uds distincts dans l'ontologie : une natriurèse à 45 mmol/L ne
+signifie pas la même chose sous thiazidique.
+
+\subsection{Cas 2 — anémie ferriprive}
+
+Femme de 58 ans, trois mois de fatigue et de dyspnée d'effort, conjonctives
+pâles, selles noires intermittentes. Traitement : oméprazole. Hémoglobine
+8,9~g/dL, VGM 72~fL, ferritine 6~ng/mL.
+
+Ce cas a été exécuté en \emph{consultation} plutôt qu'en saisie complète : le
+dossier a été soumis sans aucun résultat biologique. Le moteur n'a rien pu
+ancrer, a refusé de conclure, et a demandé : « \emph{quels examens avez-vous eus,
+et qu'ont-ils montré ?} » La ferritine seule lui a été fournie ; il a alors
+conclu à une anémie ferriprive avec une preuve à $+0,95$ sur la ferritine et une
+preuve à $+0,85$ reliant les selles noires et l'inhibiteur de pompe à protons à
+une spoliation digestive chronique.
+
+Le cas illustre deux choses. D'abord la boucle de consultation complète :
+refus, question issue de l'incertitude du moteur, réponse du clinicien,
+réévaluation, conclusion. Ensuite le fait qu'une même valeur puisse jouer dans
+les deux sens : la ferritine effondrée soutient l'anémie ferriprive et
+\emph{contredit} l'anémie inflammatoire, que le moteur conserve dans le
+différentiel en la marquant écartée plutôt que de la supprimer.
+
+\subsection{Cas 3 — embolie pulmonaire, ou le refus}
+
+Homme de 46 ans, dyspnée brutale et douleur pleurale droite, retour d'un vol de
+onze heures, fréquence respiratoire 24, saturation 92~\%, auscultation normale,
+mollet droit sensible. BNP 60~pg/mL, D-dimères 3~100~ng/mL.
+
+C'est le cas le plus instructif des trois, parce que le moteur y est en
+difficulté. L'arête de l'ontologie reliant des D-dimères élevés à l'embolie
+pulmonaire est faible — $+0,50$ — les D-dimères étant sensibles et peu
+spécifiques ; le BNP normal, lui, \emph{contredit} l'insuffisance cardiaque à
+$-0,70$. Le moteur dispose donc d'un argument faible pour une cause et d'un
+argument fort contre une autre, ce qui est exactement la configuration où une
+abstention est le comportement correct.
+
+Selon les preuves effectivement récupérées, le moteur conclut ou défère. Les deux
+sorties sont acceptables et l'interface les présente au même rang. Un outil qui
+trancherait systématiquement sur ce tableau serait plus impressionnant en
+démonstration et moins sûr en clinique.
+
+\section{Ce que l'interface ne dit pas}\label{sec:app-limites}
+
+Trois réserves doivent accompagner toute démonstration de cette application.
+
+Les chiffres affichés proviennent du modèle configuré, qui n'est pas le modèle
+imposé par le cahier des charges, et l'écran ne le signale plus. Le périmètre est
+restreint à trois présentations et dix-sept causes : hors de ce périmètre,
+l'application ne se trompe pas, elle ne propose rien. Enfin les antécédents, les
+comorbidités et le texte libre de l'histoire n'alimentent pas encore l'ontologie
+— seuls les résultats biologiques et les médicaments le font — de sorte qu'une
+vingtaine de findings curés restent inatteignables, exactement comme l'était
+\texttt{diuretic\_use} avant sa correction.
+
+\section*{Conclusion}
+
+L'application livrée n'est pas une vitrine du moteur mais une mise en situation :
+elle contraint le moteur à travailler sur une image partielle, à énoncer ce qui
+lui manque, et à refuser lorsqu'il ne peut rien ancrer. C'est dans cette
+configuration que les garanties construites aux chapitres précédents deviennent
+observables par un clinicien, et c'est à ce titre qu'elle répond au rapport de
+transparence demandé par le cahier des charges.
+
+\newpage

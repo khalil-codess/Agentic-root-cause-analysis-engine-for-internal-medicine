@@ -218,6 +218,65 @@ rien » à « produit une garantie ».
   \label{tab:resultats-ddx}
 \end{table}
 
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      rapportbar,
+      symbolic x coords={Top-1, Top-3, DDx recall},
+      xtick=data,
+      ymax=1.12, ytick={0,0.2,0.4,0.6,0.8,1.0},
+      ylabel={Score},
+      % Pas de valeur sur chaque barre : le tableau 5.5 juste au-dessus les donne
+      % toutes, et neuf étiquettes sur des barres jointives se chevauchaient. Le
+      % graphique porte la forme de la comparaison, le tableau porte les chiffres.
+      nodes near coords={},
+      every node near coord/.append style={opacity=0},
+    ]
+      \addplot[fill=serieA, draw=serieA] coordinates {(Top-1,0.844) (Top-3,0.906) (DDx recall,0.668)};
+      \addplot[fill=serieB, draw=serieB] coordinates {(Top-1,0.875) (Top-3,1.000) (DDx recall,0.881)};
+      \addplot[fill=serieC, draw=serieC] coordinates {(Top-1,0.781) (Top-3,1.000) (DDx recall,0.964)};
+      \legend{Moteur RCA, \texttt{single\_prompt}, \texttt{retrieval\_only}}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Qualité diagnostique sur les 32 cas de test. L'écart de top-1 entre le
+           moteur et \texttt{single\_prompt} vaut un cas ; l'écart de DDx recall
+           avec \texttt{retrieval\_only} en vaut dix.}
+  \label{fig:qualite}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      rapportbar,
+      % Coordonnées numériques et étiquettes explicites : un underscore dans un
+      % `symbolic x coord` empêche pgfplots d'apparier le point à son étiquette,
+      % et deux des trois noms disparaissaient silencieusement de l'axe.
+      xtick={1,2,3},
+      xticklabels={Moteur RCA, \texttt{single\_prompt}, \texttt{retrieval\_only}},
+      xmin=0.4, xmax=3.6,
+      ymin=-0.38, ymax=1.12,
+      ytick={-0.2,0,0.2,0.4,0.6,0.8,1.0},
+      ylabel={Lift d'abstention},
+      bar width=34pt,
+      nodes near coords style={font=\small, text=axisink, /pgf/number format/fixed,
+                               /pgf/number format/precision=3},
+      extra y ticks={0}, extra y tick labels={},
+      extra y tick style={grid=major, grid style={draw=axisink, line width=0.7pt}},
+    ]
+      \addplot[fill=serieA, draw=serieA] coordinates {(1,0.900)};
+      \addplot[fill=serieB, draw=serieB] coordinates {(2,-0.125)};
+      \addplot[fill=serieC, draw=serieC] coordinates {(3,-0.219)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Lift d'abstention : différence de taux d'erreur entre les cas déférés
+           et les cas traités. Seul le moteur défère, et il défère sur des cas
+           qu'il aurait manqués ; les deux baselines, qui ne défèrent jamais,
+           sont mécaniquement négatives.}
+  \label{fig:lift}
+\end{figure}
+
 \subsection{Le résultat de sécurité}
 
 Le moteur a déféré sur \textbf{2 cas sur 32}, et \textbf{les deux auraient été mal

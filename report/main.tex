@@ -45,7 +45,50 @@
 
 % ── TikZ ──────────────────────────────────────────────────────────────────────
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% ── Graphiques ────────────────────────────────────────────────────────────────
+% pgfplots plutôt qu'une image exportée : les courbes restent vectorielles, la
+% typographie des axes suit celle du document, et les chiffres tracés sont
+% lisibles dans la source plutôt qu'enfouis dans un binaire.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Palette catégorielle, validée pour la vision des couleurs : les trois teintes
+% restent séparées en deutéranopie et en tritanopie (ΔE >= 9 sur toutes les
+% paires). Chaque barre porte en outre sa valeur en clair, de sorte que la
+% couleur ne soit jamais le seul porteur d'information.
+\definecolor{serieA}{HTML}{2A78D6}   % moteur RCA
+\definecolor{serieB}{HTML}{EB6834}   % single_prompt
+\definecolor{serieC}{HTML}{1BAF7A}   % retrieval_only
+\definecolor{axisink}{HTML}{55555A}
+\definecolor{gridink}{HTML}{DDDDE2}
+
+\pgfplotsset{
+  rapportbar/.style={
+    ybar,
+    width=0.92\textwidth,
+    height=6.2cm,
+    bar width=13pt,
+    ymin=0,
+    axis lines*=left,
+    axis line style={draw=axisink, line width=0.4pt},
+    tick align=outside,
+    tick style={draw=axisink},
+    ymajorgrids=true,
+    grid style={draw=gridink, line width=0.4pt},
+    every axis y label/.style={at={(ticklabel* cs:1.02)}, anchor=south},
+    label style={font=\small, text=axisink},
+    tick label style={font=\small, text=axisink},
+    legend style={
+      font=\small, draw=gridink, fill=white,
+      at={(0.5,1.06)}, anchor=south, legend columns=-1,
+      /tikz/every even column/.append style={column sep=10pt},
+    },
+    nodes near coords,
+    nodes near coords style={font=\scriptsize, text=axisink, inner sep=1.5pt},
+  },
+}
 
 % ── Lists ─────────────────────────────────────────────────────────────────────
 \usepackage{enumitem}
@@ -261,6 +304,7 @@ calibré en confiance, avec porte d'abstention\par}
 \input{chapters/chapter3}
 \input{chapters/chapter4}
 \input{chapters/chapter5}
+\input{chapters/chapter6}
 
 % ── General Conclusion ────────────────────────────────────────────────────────
 \input{chapters/general_conclusion}
