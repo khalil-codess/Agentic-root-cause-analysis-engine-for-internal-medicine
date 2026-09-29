@@ -257,6 +257,162 @@ précisément ce qu'une ablation à deux baselines est conçue pour révéler.
 les deux campagnes (0,587 et 0,485). Il est le plus mauvais diagnosticien et le
 mieux calibré.
 
+\section{Campagne 3 --- correction, puis validation sur cas jamais vus}
+
+\subsection{Ce que la campagne 2 avait réellement diagnostiqué}
+
+Le top-3 de 0,906 de la campagne~2 n'était pas un défaut de classement. Les deux
+baselines atteignaient 1,000 : la cause correcte était donc \emph{toujours}
+formulable à partir du cas. Un top-3 en dessous du plafond signifie qu'elle
+avait été \textbf{retirée} du différentiel, et non mal classée. Deux mesures ont
+identifié la raison.
+
+\paragraph{Premier défaut --- l'élagage silencieux.} Le garde d'ancrage
+supprimait toute cause dont aucune preuve n'était ancrable. Sur les trois états
+qu'une cause peut atteindre --- \emph{étayée}, \emph{réfutée}, \emph{sans
+preuve} --- le troisième était le seul que le lecteur ne voyait jamais. Une cause
+que le moteur ne mentionne pas est indiscernable d'une cause qu'il n'a jamais
+envisagée.
+
+\paragraph{Second défaut --- l'ontologie inerte.} La mesure est sans appel : sur
+les \textbf{300} cas DDXPlus, le moteur dérivait \textbf{zéro} \emph{finding}.
+Pas « peu » : zéro. Sur les 35 \emph{findings} que l'ontologie relie à une cause
+de dyspnée, 4 seulement étaient atteignables, et tous les quatre sont des valeurs
+biologiques que ce corpus ne contient pas. Le différenciateur du projet face à un
+RAG simple était \textbf{débranché sur le corpus même où il était comparé}.
+
+Les antécédents, comorbidités et l'histoire ont donc été reliés à l'ontologie,
+sur le modèle du correctif \texttt{diuretic\_use} : 19 \emph{findings} mappés sur
+le vocabulaire du corpus. L'effet est direct --- 4,06 \emph{findings} par cas,
+296 cas sur 300, et \textbf{2,44 arêtes pondérées par le clinicien} activées sur
+259 cas sur 300, contre zéro auparavant.
+
+\paragraph{Un défaut intercepté pendant la correction.} La première version du
+mappage faisait de la correspondance de sous-chaînes sans lecture de la négation.
+Sur le cas de référence d'hyponatrémie, la phrase « \emph{clinically euvolaemic:
+no oedema} » produisait le \emph{finding} \texttt{oedema} --- que l'ontologie
+relie au SIADH comme \textbf{contradicting} à 0,6. Le mappage aurait donc
+argumenté \emph{contre} la bonne réponse en s'appuyant sur une phrase qui affirme
+l'inverse. Aucune erreur n'était levée. La portée de chaque marqueur de négation
+est désormais bornée à sa proposition.
+
+\subsection{Protocole : un échantillon disjoint, mesuré une seule fois}
+
+Remesurer sur les 32 cas de test de la campagne~2 aurait produit un chiffre
+flatteur et sans valeur : ce sont les cas qui ont servi à diagnostiquer le
+défaut. 64 cas ont donc été tirés parmi les \textbf{236 jamais évalués}, avec la
+graine 1337 --- et non 42, qui avait choisi les cas vus, afin que les deux
+tirages ne soient pas corrélés. Le recouvrement avec l'ensemble vu a été vérifié
+\textbf{vide}, et le manifeste est versionné pour que la disjonction soit
+vérifiable par un tiers plutôt que seulement affirmée.
+
+\begin{table}[H]
+  \centering
+  \caption{Campagne 3 : 32 cas de test jamais vus, dyspnée, sans biologie.}
+  \label{tab:res-holdout}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrrr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{Moteur RCA} & \textbf{\texttt{single\_prompt}} &
+    \textbf{\texttt{retrieval\_only}} \\
+    \midrule
+    Top-1 accuracy      & \textbf{0,969} & 0,844 & 0,781 \\
+    Top-3 accuracy      & \textbf{1,000} & \textbf{1,000} & \textbf{1,000} \\
+    DDx recall          & 0,745 & 0,897 & \textbf{0,935} \\
+    DDx recall @3       & 0,737 & 0,811 & \textbf{0,850} \\
+    ECE                 & 0,657 & 0,508 & \textbf{0,461} \\
+    Brier               & \textbf{0,498} & 0,527 & 0,550 \\
+    AURC                & \textbf{0,013} & 0,091 & 0,053 \\
+    Couverture (répond) & 1,000 & 1,000 & 1,000 \\
+    Risque si répond    & \textbf{0,031} & 0,156 & 0,219 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le top-3 passe de 0,906 à \textbf{1,000} : la cause correcte n'est plus jamais
+absente du différentiel, ce que le premier correctif prédisait exactement. Le
+risque quand le moteur répond est \textbf{cinq à sept fois plus bas} que celui
+des deux baselines, et l'AURC --- intégrée sur toute la plage de couverture, donc
+plus robuste qu'un point unique --- vaut 0,013 contre 0,091 et 0,053.
+
+\subsection{Le chiffre le plus important de ce chapitre est négatif}
+
+Le top-1 du moteur passe de 0,844 à 0,969 et dépasse les deux baselines. Il
+serait tentant d'en faire le résultat du stage. \textbf{Ce serait faux}, et
+l'instrument qui l'établit a été ajouté au harness pour que la tentation ne se
+représente pas.
+
+À $n = 32$, l'intervalle de Wilson à 95~\% de $31/32 = 0{,}969$ vaut
+$[0{,}843;\ 0{,}994]$, et celui de $27/32 = 0{,}844$ vaut $[0{,}682;\ 0{,}931]$ :
+ils se recouvrent largement. Le test approprié est cependant \emph{apparié} ---
+les runners répondent aux \emph{mêmes} cas --- et le test exact de McNemar est
+plus puissant qu'une comparaison d'intervalles indépendants.
+
+Or les totaux fixent $b - c = 4$, et le partage le plus favorable au moteur
+($b = 4$, $c = 0$) donne $p = 0{,}125$. Autrement dit : à 32 cas, l'écart de
+top-1 face à \texttt{single\_prompt} \textbf{ne peut atteindre $p < 0{,}05$ sous
+aucune configuration compatible avec ces totaux}. Face à
+\texttt{retrieval\_only}, $b - c = 6$ et le meilleur cas donne $p = 0{,}031$ ---
+significatif, mais seulement dans le cas le plus favorable.
+
+\begin{table}[H]
+  \centering
+  \caption{Top-1 avec sa largeur réelle. Un écart plus grand n'est pas une
+           différence démontrée.}
+  \label{tab:significativite}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lccl}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Runner} & \textbf{Top-1} & \textbf{IC 95~\% (Wilson)} &
+    \textbf{vs moteur (McNemar)} \\
+    \midrule
+    Moteur RCA              & 0,969 & $[0{,}843;\ 0{,}994]$ & --- \\
+    \texttt{single\_prompt} & 0,844 & $[0{,}682;\ 0{,}931]$ &
+      $p \geq 0{,}125$ --- non significatif \\
+    \texttt{retrieval\_only}& 0,781 & $[0{,}612;\ 0{,}890]$ &
+      $p \geq 0{,}031$ --- significatif au mieux \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La conclusion défendable est donc : \textbf{le moteur obtient le meilleur top-1
+sur l'échantillon tenu à l'écart, et cet échantillon est trop petit pour établir
+une différence face à \texttt{single\_prompt}}. La campagne~2 illustrait déjà le
+symétrique --- un écart d'un cas lu comme une défaite.
+
+\subsection{Les résultats qui restent défavorables}
+
+\paragraph{La calibration s'est dégradée.} L'ECE passe de 0,570 à 0,657, la pire
+des trois. Le moteur est devenu \emph{plus juste et moins bien calibré en même
+temps} : il a raison plus souvent tout en restant trop confiant. Les trois
+paramètres d'échelle sont restés à leurs valeurs par défaut
+(§\ref{sec:limites}) ; les prédictions par cas sont désormais conservées, ce qui
+permet de les ajuster hors ligne sur la moitié calibration.
+
+\paragraph{Le DDx recall reste perdant, et le mécanisme est désormais exact.}
+0,745 contre 0,935. L'ensemble de causes candidates du moteur pour la dyspnée est
+\textbf{fermé aux six causes de l'ontologie}, tandis que les deux baselines
+émettent du texte libre sans borne. Un \emph{recall} non borné récompense
+mécaniquement une liste longue : le moteur ne peut structurellement pas dépasser
+six propositions. La métrique compare donc un ensemble fermé à un ensemble
+ouvert. L'écart se resserre nettement à $k = 3$ (0,737 contre 0,850), qui est la
+comparaison défendable.
+
+\paragraph{La porte d'abstention ne s'est déclenchée sur aucun cas.} La
+couverture vaut 1,000 pour les trois runners : le lift d'abstention de $+0{,}900$
+de la campagne~2 \textbf{n'est pas reproduit ici}. Le résultat de sécurité le
+plus fort du rapport ne s'observe pas sur cet échantillon, et doit être présenté
+comme dépendant de l'échantillon tant qu'une troisième mesure ne tranche pas.
+
+\paragraph{L'attribution causale n'est pas établie.} Les campagnes~2 et~3 portent
+sur des cas différents. Rien n'exclut donc que le gain vienne d'un tirage plus
+facile plutôt que des deux correctifs. Le contrôle requis --- rejouer le code
+\emph{antérieur} sur ces mêmes 64 cas --- a été lancé et interrompu par
+l'épuisement du quota journalier (116 réponses HTTP~429). Il reste à exécuter, et
+aucune formulation causale ne doit figurer dans ce rapport avant.
+
 \section{Limites}\label{sec:limites}
 
 \paragraph{Le modèle imposé n'a pas été exécuté.} Aucun crédit d'API Claude Opus
@@ -281,9 +437,22 @@ par jour et par modèle} --- chiffre renvoyé par l'API elle-même, et non dédu
 Le moteur consommant ~5 appels par cas, cela plafonne à ~100 cas par jour, et une
 campagne de 64 cas sur trois runners en consomme l'essentiel.
 
-\paragraph{Ce qui n'atteint pas encore l'ontologie.} Les antécédents, les
-comorbidités et le texte libre de l'histoire ne sont pas convertis en
-\emph{findings} : une vingtaine d'arêtes curées restent inutilisées, exactement
-comme l'était \texttt{diuretic\_use} avant sa correction.
+\paragraph{Ce qui atteint l'ontologie, et ce qui n'y atteint toujours pas.}
+Les antécédents, les comorbidités et l'histoire sont désormais convertis en
+\emph{findings} (campagne~3). Restent hors d'atteinte les \emph{findings} qui
+exigent une mesure que le corpus ne porte pas --- \texttt{hypoxaemia},
+\texttt{tachycardia}, les gaz du sang, la spirométrie et l'imagerie. Ils
+relèvent d'une règle à seuil et non d'une correspondance textuelle : les mapper
+sur une expression comme « saturation en oxygène » les déclencherait quelle que
+soit la valeur, ce qui produirait un \emph{finding} faux plutôt qu'un
+\emph{finding} absent.
+
+\paragraph{Le mappage est une liste d'assertions cliniques non relues.} Les 19
+correspondances introduites en campagne~3 ont exactement le même statut que les
+seuils de \texttt{CONTEXTUAL\_RULES} et que les classes de
+\texttt{MEDICATION\_FINDINGS} : elles ont été choisies pour la précision plutôt
+que pour la couverture --- un \emph{finding} faux injecte une arête pondérée
+jamais méritée, ce qui est plus grave qu'un \emph{finding} manquant --- mais
+elles \textbf{n'ont pas été validées par un clinicien}.
 
 \newpage

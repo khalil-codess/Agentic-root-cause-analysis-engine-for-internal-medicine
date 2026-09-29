@@ -85,6 +85,19 @@ même assurance que les chiffres corrects.
       aplasie médullaire et myélophtise \\
     Arête \texttt{diuretic\_use} morte &
       Un patient sous thiazidique ne contribuant rien par le chemin pondéré \\
+    \textbf{Ontologie inerte} sur tout le corpus d'évaluation &
+      Zéro \emph{finding} dérivé sur les 300 cas : le différenciateur du projet
+      face à un RAG simple comparé aux baselines en étant débranché \\
+    Causes non ancrables \textbf{supprimées} du différentiel &
+      Un top-3 de 0,906 là où les baselines atteignent 1,000, lu comme un défaut
+      de classement alors que la bonne cause avait été retirée \\
+    \textbf{Négation non lue} dans l'histoire &
+      « \emph{no oedema} » produisant le \emph{finding} \texttt{oedema}, qui
+      contredit la bonne réponse à 0,6 --- argumenter contre le bon diagnostic
+      au moyen d'une phrase qui affirme l'inverse \\
+    Écart d'exactitude lu \textbf{sans test de significativité} &
+      Un top-1 de 0,969 contre 0,844 annoncé comme une victoire, alors qu'à
+      $n = 32$ il ne peut atteindre $p < 0{,}05$ sous aucune configuration \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -110,16 +123,26 @@ service externe.
 
 Le stage a imposé de \textbf{rapporter des résultats défavorables} avec la même
 précision que les résultats favorables. Le moteur perd nettement en DDx recall
-sur le corpus sans biologie, et cède un cas à \texttt{single\_prompt} sur le
-top-1 de la campagne~2. Ces deux résultats figurent au chapitre~5 dans le corps
-du texte, avec leur mécanisme, et non en note.
+sur le corpus sans biologie, et sa calibration s'est \emph{dégradée} au moment
+même où son exactitude progressait. Ces résultats figurent au chapitre~5 dans le
+corps du texte, avec leur mécanisme, et non en note.
 
-La précision compte autant que la franchise : écrire « le moteur ne devance ses
-baselines sur aucune métrique » aurait été aussi faux que de taire les écarts
-défavorables, puisqu'il devance \texttt{retrieval\_only} sur le top-1 dans les
-deux campagnes et devance les deux sur l'AURC et sur le risque quand il répond.
-Un rapport honnête n'est pas un rapport pessimiste : c'est un rapport exact dans
-les deux sens.
+La précision compte autant que la franchise, et dans les deux sens. Écrire
+« le moteur ne devance ses baselines sur aucune métrique » aurait été aussi faux
+que de taire les écarts défavorables, puisqu'il devance les deux sur l'AURC et
+sur le risque quand il répond. Mais l'erreur symétrique était plus tentante : en
+campagne~3, le top-1 passe à 0,969 contre 0,844 et 0,781, et il aurait été
+naturel d'en faire le résultat du stage.
+
+C'est l'apprentissage le plus utile de ces huit semaines. À $n = 32$, les
+intervalles de Wilson se recouvrent largement, et le test apparié de McNemar
+--- plus puissant, puisque les runners répondent aux mêmes cas --- montre que
+l'écart face à \texttt{single\_prompt} \textbf{ne peut pas atteindre
+$p < 0{,}05$}, quelle que soit la répartition des désaccords. La campagne~2
+illustrait déjà le symétrique : un écart d'un seul cas y avait été lu comme une
+défaite. \textbf{Un chiffre plus grand n'est pas une différence démontrée}, et
+l'instrument qui l'établit a été ajouté au harness pour que la question ne
+dépende plus du jugement du rédacteur.
 
 Il a également fallu \textbf{arbitrer sous contrainte} : un modèle imposé
 inaccessible, un clinicien indisponible pour la curation, un quota journalier de

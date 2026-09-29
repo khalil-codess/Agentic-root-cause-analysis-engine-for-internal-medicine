@@ -13,8 +13,12 @@ bout : une machine à états de sept n\oe uds, une base de connaissances vétée
 1\,645 passages, une ontologie causale de 109 n\oe uds dont les dix-sept
 identifiants UMLS sont validés par un clinicien, une calibration conforme, une
 porte d'abstention, un harness d'évaluation avec deux baselines, et une
-application de consultation. L'ensemble est couvert par 312 tests hors-ligne
-exécutables sans clé d'API ni service externe.
+application de consultation. L'ensemble est couvert par \textbf{370 tests}
+hors-ligne exécutables sans clé d'API ni service externe.
+
+L'évaluation s'est déroulée en trois campagnes : sept patients réels, puis 32 cas
+DDXPlus qui ont \emph{diagnostiqué} deux défauts de conception, puis 32 cas
+\textbf{jamais vus} qui ont mesuré le moteur corrigé.
 
 \begin{table}[H]
   \centering
@@ -54,14 +58,35 @@ couverture.
 Sur \textbf{patients réels}, le moteur atteint 100~\% de top-1 en s'engageant sur
 la totalité des cas, quand la meilleure baseline en décline trois sur sept.
 
+Sur l'échantillon \textbf{tenu à l'écart}, le top-3 atteint 1,000 contre 0,906
+auparavant : la cause correcte n'est plus jamais retirée du différentiel. Le
+moteur y obtient le meilleur top-1 des trois (0,969), le meilleur score de
+Brier, la meilleure AURC, et un risque quand il répond cinq à sept fois plus bas
+que celui des baselines.
+
 \section*{Points faibles}
 
-Ils doivent être énoncés avec la même netteté. Le moteur \textbf{ne devance
-\texttt{single\_prompt} sur aucune métrique d'exactitude brute} : il l'égale au
-plafond sur patients réels et lui cède un cas sur DDXPlus. Il \textbf{perd
-nettement en DDx recall} sur le corpus dépourvu de biologie --- pour une raison
-que la conception prédit, ce qui l'explique sans l'excuser. Sa calibration est la
-moins bonne des trois.
+Ils doivent être énoncés avec la même netteté.
+
+L'avance de top-1 de la campagne~3 \textbf{n'est pas statistiquement établie}. À
+$n = 32$, l'écart face à \texttt{single\_prompt} ne peut atteindre
+$p < 0{,}05$ sous aucune configuration compatible avec les totaux. C'est un
+meilleur résultat sur l'échantillon mesuré, pas une supériorité démontrée.
+
+La \textbf{calibration s'est dégradée} : l'ECE passe de 0,570 à 0,657, la pire
+des trois. Le moteur est devenu plus juste et moins bien calibré en même temps.
+
+Il \textbf{perd toujours en DDx recall}, et le mécanisme est maintenant exact :
+son ensemble de causes est fermé aux six de l'ontologie tandis que les baselines
+émettent du texte libre, or un \emph{recall} non borné récompense une liste
+longue. La métrique compare un ensemble fermé à un ensemble ouvert.
+
+La \textbf{porte d'abstention ne s'est déclenchée sur aucun cas} de la
+campagne~3 : le lift de $+0{,}900$ de la campagne~2 n'y est pas reproduit.
+
+Enfin, l'\textbf{attribution causale n'est pas établie} : les campagnes~2 et~3
+portent sur des cas différents, et le contrôle --- rejouer le code antérieur sur
+les mêmes 64 cas --- a été interrompu par l'épuisement du quota journalier.
 
 Le modèle de raisonnement imposé n'a jamais été exécuté, faute de crédit d'API :
 tous les chiffres proviennent d'un modèle de substitution, ce que le code
@@ -88,9 +113,19 @@ configuration.
 par défaut, ce que les 32 cas de calibration rendent désormais possible. C'est la
 piste la plus directe vers l'ECE de 0,5 qui persiste chez les trois runners.
 
-\paragraph{Court terme --- connecter les antécédents, les comorbidités et
-l'histoire à l'ontologie}, comme viennent de l'être les médicaments : une
-vingtaine d'arêtes curées restent mortes, et le correctif est de même nature.
+\paragraph{Immédiat --- exécuter le contrôle causal.} Rejouer le code antérieur
+aux correctifs sur les 64 cas de la campagne~3. Sans lui, le gain observé ne peut
+être attribué aux correctifs plutôt qu'à un tirage plus favorable. C'est environ
+un sixième du quota journalier, et c'est la mesure la moins chère du rapport.
+
+\paragraph{Immédiat --- élargir l'échantillon de test.} 172 cas DDXPlus restent
+inutilisés. À $n = 32$ la comparaison est sous-dimensionnée par construction ; le
+harness conserve désormais les prédictions par cas, de sorte qu'un seul passage
+supplémentaire permet le test apparié sans redépenser de quota.
+
+\paragraph{Court terme --- faire relire le mappage des antécédents} par un
+clinicien. Les 19 correspondances ajoutées en campagne~3 sont des assertions
+cliniques non validées, au même titre que les seuils contextuels.
 
 \paragraph{Plus loin --- faire tourner le protocole de consultation séquentielle
 à l'échelle.} Il produit désormais des chiffres, mais sur trois cas. C'est lui qui
@@ -101,8 +136,13 @@ mesure ce que l'évaluation statique ne peut pas atteindre : si le moteur sait
 
 En apprentissage automatique appliqué à la santé, la difficulté n'est pas
 d'obtenir un chiffre : elle est de savoir si ce chiffre veut dire quelque chose.
-Les six défauts du tableau~\ref{tab:defauts} en sont la démonstration --- aucun ne
+Les défauts du tableau~\ref{tab:defauts} en sont la démonstration --- aucun ne
 levait d'erreur, chacun aurait produit un résultat faux et crédible.
+
+Le dernier d'entre eux est le plus instructif, parce qu'il ne portait pas sur le
+code mais sur sa lecture : un top-1 de 0,969 contre 0,844 était prêt à être
+présenté comme une victoire, et il ne survit pas au test qui lui correspond. Un
+système peut être correct et une conclusion fausse.
 
 C'est cette exigence, plus que toute technique particulière, que je retiens de ces
 huit semaines.
