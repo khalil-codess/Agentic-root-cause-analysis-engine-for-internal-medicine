@@ -43,20 +43,35 @@ def enforce(
     hypotheses: list[Hypothesis],
     retrieved: dict[str, list[RetrievedPassage]],
     *,
-    drop_unevidenced: bool = True,
+    drop_unevidenced: bool = False,
 ) -> tuple[list[Hypothesis], list[str]]:
     """Strip every ungrounded piece of evidence from `hypotheses`.
+
+    A cause ends in one of three states, and all three are reported:
+
+    - **grounded** — carries supporting evidence traceable to a retrieved passage;
+    - **refuted** — carries only contradicting evidence. Kept deliberately:
+      "considered and ruled out, here is why" is a first-class output, and
+      dropping it would hide the reasoning a clinician most needs to audit;
+    - **unsupported** — nothing traceable could be said about it either way.
+
+    The third used to be deleted, and that was the one silent outcome of the
+    three. It cost more than it protected: on a corpus the knowledge base cannot
+    ground — DDXPlus carries no laboratory values — the correct cause was
+    sometimes removed from the differential altogether, which shows up as a top-3
+    of 0.906 where both baselines reach 1.000, and a DDx recall of 0.668 against
+    0.964. A cause the engine never mentions is indistinguishable from one it
+    never considered.
+
+    It is now kept, scores 0 from the evidence channel and therefore ranks below
+    every grounded cause, and is traced as `hypothesis-unsupported` so a reader
+    can tell it apart from a cause that was actually argued against.
 
     Args:
         hypotheses: hypotheses as produced by the weighting node.
         retrieved: passages retrieved per cause (the grounding whitelist).
-        drop_unevidenced: if True, drop a hypothesis left with **no** grounded
-            evidence of *either* polarity — the engine cannot say anything
-            traceable about it. A cause carrying only *contradicting* evidence is
-            deliberately KEPT: "considered and ruled out, here is why" is a
-            first-class output of the engine, and dropping it would hide the
-            reasoning the clinician most needs to audit. It simply scores 0 and
-            ranks last.
+        drop_unevidenced: restores the old deleting behaviour. Kept so the
+            ablation can be measured rather than asserted.
 
     Returns:
         (kept hypotheses, trace lines describing what was rejected and why)
@@ -83,9 +98,17 @@ def enforce(
             else:
                 bucket.append(grounded)
 
-        if drop_unevidenced and not supporting and not contradicting:
-            trace.append(f"hypothesis-drop: cause='{h.cause}' has no grounded evidence at all")
-            continue
+        if not supporting and not contradicting:
+            if drop_unevidenced:
+                trace.append(f"hypothesis-drop: cause='{h.cause}' has no grounded evidence at all")
+                continue
+            # Kept, but named differently from a refuted cause: one was argued
+            # against, the other could not be argued about at all, and a reader
+            # must be able to tell which.
+            trace.append(
+                f"hypothesis-unsupported: cause='{h.cause}' kept with no grounded "
+                "evidence either way; scores 0 and ranks last"
+            )
 
         if rejected:
             trace.append(f"citation-enforced: cause='{h.cause}' dropped {rejected} ungrounded item(s)")

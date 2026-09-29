@@ -38,6 +38,7 @@ diagnosis. Treat this table as a draft for review, not as settled truth.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from rca.schemas import PatientCase
@@ -127,8 +128,125 @@ MEDICATION_FINDINGS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Findings that live in the history rather than in a measurement.
+#
+# Measured before this mapping existed: of the 35 findings the ontology links to
+# a dyspnoea cause, exactly **four** were reachable -- bnp_high/normal and
+# d_dimer_high/normal -- and all four are laboratory values. On a corpus without
+# laboratory values the causal ontology therefore contributed nothing at all, and
+# the engine met its baselines with its own differentiator switched off.
+#
+# The terms below are chosen for precision over coverage. A false finding injects
+# a clinician-weighted edge that was never earned, which is worse than a missing
+# one: a phrase is listed only when the phrase itself asserts the finding. "Do
+# you have a cough" does not appear under `productive_cough`; "abundant sputum"
+# does.
+#
+# Negation is handled, because it had to be: a first version of this mapping
+# matched plain substrings, and on the reference hyponatraemia case the sentence
+# "she is clinically euvolaemic: no oedema, normal skin turgor" produced the
+# finding `oedema` -- which the ontology links to SIADH as *contradicting* at
+# strength 0.6. The mapping would have argued against the correct cause using a
+# phrase that says the opposite. See `_asserted`.
+#
+# Every term here is a clinical assertion and belongs in the same review as the
+# CONTEXTUAL_RULES thresholds and the MEDICATION_FINDINGS classes.
+HISTORY_FINDINGS: dict[str, tuple[str, ...]] = {
+    # --- dyspnée -------------------------------------------------------------
+    "cardiac_history": (
+        "heart failure", "heart attack", "angina", "myocardial infarction",
+        "fluid in your lungs", "cardiac history",
+    ),
+    "heart_failure_history": ("heart failure", "fluid in your lungs"),
+    "orthopnoea": (
+        "worse when lying down", "alleviated while sitting up", "orthopn",
+        "wake you up at night", "sitting upright",
+    ),
+    "peripheral_oedema": (
+        "swelling in one or more areas", "ankle swelling", "leg swelling",
+        "peripheral oedema", "peripheral edema",
+    ),
+    "oedema": ("oedema", "edema", "swelling in one or more areas"),
+    "productive_cough": (
+        "abundant sputum", "colored or more abundant", "productive cough",
+        "purulent sputum",
+    ),
+    "fever": ("have a fever", "chills or shivers", "febrile", "temperature of 38"),
+    "smoking_history": ("smoke cigarettes", "smoker", "tobacco", "pack-year"),
+    "wheeze": ("wheezing", "wheeze"),
+    "risk_factor_vte": (
+        "surgery within the last month", "traveled out of the country",
+        "active cancer", "long flight", "long-haul", "immobilis", "immobiliz",
+        "deep vein", "bed rest",
+    ),
+    "chronic_exertional_dyspnoea": (
+        "increased with physical exertion", "worse on exertion",
+        "exertional dyspnoea", "breathlessness climbing",
+    ),
+    "pallor_fatigue": ("pale conjunctivae", "pallor", "new fatigue", "generalized and vague discomfort"),
+    # --- hyponatrémie --------------------------------------------------------
+    "cirrhosis_history": ("cirrhosis", "liver failure", "chronic liver disease"),
+    "nephrotic_history": ("nephrotic", "chronic kidney failure", "undergo dialysis"),
+    "gi_losses_history": ("vomiting", "diarrhoea", "diarrhea", "gastroenteritis"),
+    # --- anémie --------------------------------------------------------------
+    "chronic_bleeding_history": (
+        "dark stools", "melaena", "melena", "blood in the stool", "heavy periods",
+        "menorrhagia", "coughing up blood",
+    ),
+    "known_inflammatory_disease": (
+        "rheumatoid", "inflammatory bowel", "lupus", "chronic inflammatory",
+        "active cancer",
+    ),
+    "nutritional_malabsorption": ("poor diet", "malabsorption", "coeliac", "celiac", "underweight"),
+    "neuro_signs_b12": ("numbness", "paraesthesia", "paresthesia", "gait unsteadiness"),
+}
+
+
 def _canonical(lab_name: str) -> str:
     return ALIASES.get(lab_name, lab_name)
+
+
+# A clause-bounded negation check, in the spirit of NegEx: a cue negates only
+# what follows it within the same clause. The boundary set matters in both
+# directions -- without it, the "no" in "no oedema, normal skin turgor" would
+# also negate the turgor; with a boundary that is too aggressive, "no vomiting,
+# no diarrhoea" would only negate the first.
+_NEGATION_CUE = re.compile(
+    r"\b(?:no|not|never|nor|without|denies|denied|neither)\b"
+    r"|\bnegative for\b|\babsence of\b|\bfree of\b|\bruled out\b"
+)
+_CLAUSE_BOUNDARY = re.compile(r"[.;:,]|\bbut\b|\bhowever\b|\bexcept\b")
+
+
+def _asserted(text: str, term: str) -> bool:
+    """True when `term` occurs in `text` at least once without being negated.
+
+    Any single affirmative mention is enough: a history that says "no cough on
+    admission" and later "now has a productive cough" asserts the finding.
+    """
+    for match in re.finditer(re.escape(term), text):
+        preceding = text[: match.start()]
+        boundaries = [m.end() for m in _CLAUSE_BOUNDARY.finditer(preceding)]
+        clause = preceding[boundaries[-1] :] if boundaries else preceding
+        if not _NEGATION_CUE.search(clause):
+            return True
+    return False
+
+
+def findings_from_history(case: PatientCase) -> set[str]:
+    """Ontology finding ids implied by the history, comorbidities and narrative.
+
+    Reads `pmh`, `comorbidities` and `hpi` together: the three carry the same
+    kind of assertion and which field a given fact lands in varies by source.
+    """
+    # Joined on ". " rather than " ": the separator is also a clause boundary, so
+    # a negation ending one history item cannot reach into the next.
+    text = ". ".join([*case.pmh, *case.comorbidities, case.hpi or ""]).lower()
+    return {
+        finding
+        for finding, terms in HISTORY_FINDINGS.items()
+        if any(_asserted(text, term) for term in terms)
+    }
 
 
 def findings_from_medications(case: PatientCase) -> set[str]:
@@ -145,10 +263,15 @@ def findings_for(case: PatientCase) -> set[str]:
     """Every ontology finding this case implies, across all its structured fields.
 
     This is what the ontology should be asked about. `findings_from_labs` answers
-    only half the question, and asking only half is what left the medication edges
-    dead.
+    only part of the question, and asking only part is what left the medication
+    edges dead -- and then, on a corpus with no laboratory values at all, left
+    the entire ontology inert.
     """
-    found = findings_from_labs(case) | findings_from_medications(case)
+    found = (
+        findings_from_labs(case)
+        | findings_from_medications(case)
+        | findings_from_history(case)
+    )
 
     # `urine_sodium_high_no_diuretic` exists as a separate node precisely because
     # the plain finding does not mean the same thing on a diuretic: thiazides
