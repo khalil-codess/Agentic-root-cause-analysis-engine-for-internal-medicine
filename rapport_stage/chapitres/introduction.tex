@@ -1,0 +1,67 @@
+% =============================================================================
+%  Introduction générale
+% =============================================================================
+\chapter*{Introduction générale}
+\phantomsection
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{Introduction générale}
+\thispagestyle{plain}
+
+Les modèles de langage atteignent aujourd'hui, sur des cas cliniques difficiles,
+des niveaux de performance diagnostique comparables à ceux de médecins évalués
+dans les mêmes conditions \cite{nori2025maidxo, tu2025amie}. Ce résultat
+spectaculaire masque un problème qui interdit leur usage clinique.
+
+Un différentiel diagnostique produit par un modèle de langage souffre en effet de
+trois défauts simultanés. On ne sait pas \textbf{d'où vient} une affirmation :
+le raisonnement est interne au modèle et ne renvoie à aucune source vérifiable.
+On ne sait pas \textbf{à quel point} le système y croit : la confiance exprimée
+par un modèle de langage est notoirement sur-estimée et n'offre aucune garantie
+statistique. Et le système \textbf{répond toujours}, même lorsque les données
+fournies ne permettent objectivement pas de trancher. Un outil d'aide au
+diagnostic qui ne dit jamais « je ne sais pas » est, pour cette seule raison,
+dangereux \cite{wen2025abstention}.
+
+Ces trois manques ne sont pas des défauts d'implémentation des systèmes
+existants : ce sont des zones que la littérature de frontière a explicitement
+laissées vacantes. Ni MAI-DxO ni AMIE n'exposent de chaîne de preuve documentaire
+auditable ; MedAgents \cite{tang2024medagents} fait le choix assumé de se passer
+d'ancrage ; MedAgent-Pro \cite{wang2025medagentpro} introduit de la récupération
+mais sans contrainte de citation stricte ni calibration formelle.
+
+\section*{Objectif du stage}
+
+Ce stage, réalisé chez DeepShift AI dans le cadre du programme
+\emph{AI Summer Internship 2026}, a consisté à concevoir et réaliser un moteur
+transformant une image clinique structurée en un \textbf{différentiel classé de
+causes racines}, où chaque hypothèse porte trois attributs indissociables :
+
+\begin{itemize}
+  \item sa \textbf{chaîne de preuves} --- supportantes \emph{et} contradictoires
+        --- chacune citant un passage précis d'une base de connaissances vétée ;
+  \item une \textbf{confiance calibrée}, assortie d'un ensemble de prédiction à
+        couverture garantie ;
+  \item une \textbf{porte d'abstention} capable de refuser de répondre et
+        d'escalader vers un clinicien.
+\end{itemize}
+
+Le principe directeur est la \textbf{génération contrainte par citation} : toute
+affirmation portant sur une cause doit pointer un passage réellement récupéré.
+Une affirmation non ancrable est \emph{rejetée}, et non atténuée. Ce choix, qui
+paraît restrictif, est ce qui rend le différentiel auditable ligne à ligne par un
+médecin.
+
+\section*{Organisation du rapport}
+
+Le \textbf{chapitre~1} présente l'entreprise d'accueil, le cahier des charges, le
+périmètre clinique et le déroulement du stage. Le \textbf{chapitre~2} résume
+l'étude de l'état de l'art exigée avant toute écriture de code et positionne le
+projet. Le \textbf{chapitre~3} décrit la conception et l'architecture du moteur.
+Le \textbf{chapitre~4} traite des données et du protocole d'évaluation, en
+détaillant les audits qui ont restreint l'usage des jeux publics. Le
+\textbf{chapitre~5} expose les résultats et leur lecture honnête. Le
+\textbf{chapitre~6} décrit l'application de consultation livrée et trois cas
+d'usage. Le \textbf{chapitre~7} met en regard la formation suivie à l'INSAT et
+les compétences consolidées. La conclusion dégage les perspectives.
+
+\newpage

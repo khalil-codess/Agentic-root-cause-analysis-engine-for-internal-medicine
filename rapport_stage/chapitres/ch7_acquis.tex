@@ -1,0 +1,122 @@
+% =============================================================================
+%  Chapitre 7 — Consolidation des acquis
+% =============================================================================
+\chapter{Consolidation des acquis}
+
+\section{Compétences techniques}
+
+\begin{table}[H]
+  \centering
+  \caption{Correspondance entre la formation suivie à l'INSAT et les compétences
+           consolidées pendant le stage.}
+  \label{tab:acquis}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{5.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Enseignement INSAT} & \textbf{Compétence consolidée} \\
+    \midrule
+    Apprentissage automatique &
+      Calibration de modèles, prédiction conforme, mesure d'erreur de
+      calibration (ECE, Brier), courbe risque--couverture et AURC \\
+    Probabilités et statistiques &
+      Garantie de couverture par échangeabilité, taille d'échantillon effective,
+      détection de fuite entre ensembles de calibration et de test \\
+    Génie logiciel &
+      Architecture en fonctions pures testables isolément, \emph{mutation
+      testing}, refus explicite plutôt que repli silencieux \\
+    Bases de données et systèmes d'information &
+      Indexation vectorielle dense et sparse, base de connaissances versionnée,
+      traçabilité des sources jusqu'au passage cité \\
+    Algorithmique et théorie des graphes &
+      Ontologie causale pondérée, découpage par composantes connexes d'un graphe
+      de similarité \\
+    Systèmes et réseaux &
+      Conteneurisation du service d'indexation, politique de réessai, bornage des
+      appels distants \\
+    Communication technique &
+      Rédaction d'une note d'état de l'art, d'une documentation d'architecture et
+      d'un dossier de validation \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{quote}\small\itshape
+\textcolor{red}{[À vérifier : remplacer les intitulés ci-dessus par les intitulés
+exacts des modules suivis en IIA.]}
+\end{quote}
+
+\section{Ce que la démarche a produit}
+
+Au-delà des compétences techniques, le stage a consolidé une \textbf{discipline de
+vérification}. Les défauts les plus graves rencontrés n'ont pas été trouvés par
+relecture mais par \textbf{exécution réelle}, et \textbf{aucun ne levait
+d'erreur}. Chacun aurait produit un chiffre faux dans ce rapport, présenté avec la
+même assurance que les chiffres corrects.
+
+\begin{table}[H]
+  \centering
+  \caption{Défauts silencieux interceptés, et le chiffre faux que chacun aurait
+           produit.}
+  \label{tab:defauts}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{5.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Défaut} & \textbf{Ce qu'il aurait produit} \\
+    \midrule
+    Seuil d'abstention fitté sur \textbf{un seul cas} &
+      Un risque annoncé de 0,000, lu comme un ajustement parfait, ratant la cible
+      d'un facteur deux sur held-out \\
+    \textbf{69 fuites} entre calibration et test &
+      Des métriques gonflées, les seuils évalués sur les copies des cas ayant
+      servi à les fitter \\
+    ECE calculée via \texttt{max()} au lieu du top-1 &
+      La justesse d'une cause comparée à la confiance d'une autre \\
+    Requête de récupération polluée &
+      Le passage diagnostique du SIADH jamais récupéré ; corrigé, il remonte au
+      rang 1 \\
+    Ontologie déconnectée des données &
+      Les forces d'arêtes curées par le clinicien purement inutilisées \\
+    Cause normalisée vers un \emph{signe} &
+      « Insuffisance médullaire » résolue en \emph{pancytopénie} ; corrigé en
+      aplasie médullaire et myélophtise \\
+    Arête \texttt{diuretic\_use} morte &
+      Un patient sous thiazidique ne contribuant rien par le chemin pondéré \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Deux principes en ont découlé, appliqués dans tout le code livré.
+
+\paragraph{Jamais de repli silencieux.} Un composant qui ne peut pas faire son
+travail le \textbf{dit} et s'arrête. La résolution UMLS s'arrête sur une clé
+rejetée ; le calibrateur conforme refuse une présentation non fittée ; la
+déidentification refuse de tourner sans moteur de reconnaissance d'entités. Un
+repli silencieux produit toujours un nombre, et c'est précisément ce qui le rend
+dangereux.
+
+\paragraph{Mutation testing systématique.} Chaque garantie annoncée est vérifiée
+en \textbf{cassant délibérément le code} qui la porte. Une suite verte ne prouve
+rien si elle ne peut pas échouer. Cette pratique a révélé plusieurs tests
+\textbf{vides} --- des assertions portant sur un cas qui n'arrive jamais --- ainsi
+qu'un test traversant un chemin nouveau sans rien y tester. Tous ont été
+réécrits. Au total, \textbf{312 tests} hors-ligne s'exécutent sans clé d'API ni
+service externe.
+
+\section{Compétences non techniques}
+
+Le stage a imposé de \textbf{rapporter des résultats défavorables}. Le moteur ne
+devance ses baselines sur aucune métrique d'exactitude brute, et perd nettement en
+DDx recall sur un corpus sans biologie. Ces résultats figurent au chapitre~5 dans
+le corps du texte, avec leur mécanisme. Apprendre à écrire cela, plutôt qu'à le
+contourner, est probablement l'acquis le plus durable de ces huit semaines.
+
+Il a également fallu \textbf{arbitrer sous contrainte} : un modèle imposé
+inaccessible, un clinicien indisponible pour la curation, un quota journalier de
+500 requêtes. Chacune de ces contraintes a été documentée comme un écart au cahier
+des charges plutôt que dissimulée.
+
+\newpage

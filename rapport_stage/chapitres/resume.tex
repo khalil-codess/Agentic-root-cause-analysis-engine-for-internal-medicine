@@ -1,0 +1,75 @@
+% =============================================================================
+%  Résumé / Abstract
+% =============================================================================
+\chapter*{Résumé}
+\thispagestyle{plain}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Un différentiel diagnostique produit par un modèle de langage souffre de trois
+défauts qui le rendent inutilisable en clinique : on ne sait pas d'où vient une
+affirmation, on ne sait pas à quel point le système y croit, et il répond
+toujours, même quand les données ne permettent pas de trancher.
+
+Ce stage a consisté à concevoir et réaliser un moteur d'analyse de cause racine
+qui traite ces trois manques comme trois exigences architecturales distinctes.
+Le moteur est une machine à états \textsc{LangGraph} de sept n\oe uds, adossée à
+une base de connaissances vétée de 1\,645 passages indexés par BGE-M3 dans
+Qdrant, et à une ontologie causale de 109 n\oe uds et 118 arêtes dont les
+dix-sept identifiants de concepts UMLS ont été validés par un clinicien. Son
+principe directeur est la \textbf{génération contrainte par citation} : toute
+affirmation portant sur une cause doit pointer un passage réellement récupéré, et
+une affirmation non ancrable est rejetée plutôt qu'atténuée.
+
+Le moteur est comparé à deux baselines imposées sur deux corpus : douze
+\emph{case reports} publiés, porteurs de vraies valeurs biologiques, et
+soixante-quatre cas DDXPlus, plus nombreux mais dépourvus de biologie. Les
+résultats sont contrastés et rapportés comme tels : sur données réelles le
+moteur atteint 100~\% de top-1 en répondant à tous les cas, là où la meilleure
+baseline en décline trois sur sept ; sur données sans biologie il perd nettement
+en recouvrement du différentiel, pour une raison que la conception prédit. Sur
+les deux corpus, il est le seul des trois à refuser de conclure, et il refuse sur
+des cas qu'il aurait manqués.
+
+La contribution défendue est donc double : une architecture qui rend un
+différentiel auditable ligne à ligne, et une discipline de vérification --- audit
+des jeux de données avant usage, découpage conscient des quasi-doublons,
+\emph{mutation testing} --- qui a intercepté six défauts dont aucun ne levait
+d'erreur et dont chacun aurait produit un chiffre faux dans ce rapport.
+
+\vspace{1em}
+\noindent\textbf{Mots-clés :} analyse de cause racine, raisonnement agentique,
+génération augmentée par récupération, génération contrainte par citation,
+prédiction conforme, abstention, aide à la décision clinique.
+
+\vspace{2em}
+\noindent\rule{\textwidth}{0.4pt}
+\vspace{1em}
+
+\noindent\textbf{\large Abstract}
+
+\medskip
+A differential diagnosis produced by a large language model has three defects
+that make it unusable in clinical practice: the origin of a claim is unknown, the
+degree of belief behind it is unknown, and the system answers even when the data
+cannot settle the question.
+
+This internship built an agentic root-cause-analysis engine that treats these as
+three distinct architectural requirements. It is a seven-node LangGraph state
+machine over a vetted knowledge base of 1\,645 passages and a causal ontology of
+109 nodes whose UMLS identifiers were physician-validated. Its guiding principle
+is citation-constrained generation: an ungroundable claim is rejected, not
+softened.
+
+Against two mandated baselines on two corpora, the results are mixed and reported
+as such. On real published case reports the engine reaches 100\% top-1 while
+answering every case, where the strongest baseline declines three of seven; on
+laboratory-free synthetic data it loses clearly on differential recall, for a
+reason the design predicts. On both corpora it is the only one of the three that
+declines to answer, and it declines on cases it would have got wrong.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} root-cause analysis, agentic reasoning,
+retrieval-augmented generation, citation-constrained generation, conformal
+prediction, abstention, clinical decision support.
+
+\newpage

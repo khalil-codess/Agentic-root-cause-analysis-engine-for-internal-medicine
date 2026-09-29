@@ -1,0 +1,145 @@
+% =============================================================================
+%  Chapitre 1 — Cadre du stage
+% =============================================================================
+\chapter{Cadre du stage}
+
+\section{Entreprise d'accueil}
+
+Le stage s'est déroulé chez \textbf{DeepShift AI}, dans le cadre du programme
+\emph{AI Summer Internship 2026}, sous l'encadrement de M. Adel AMRI. Le projet
+traité, référencé \emph{Projet~1 --- Healthcare}, portait sur l'aide au
+diagnostic en médecine interne, en collaboration avec un médecin interniste
+chargé de la validation clinique du périmètre et de l'ontologie causale.
+
+\begin{quote}\small\itshape
+\textcolor{red}{[À compléter à partir des documents officiels de l'entreprise :
+secteur d'activités, chiffre d'affaires, organigramme, certifications acquises,
+taux d'encadrement, effectif, date de création. Ces informations relèvent de
+l'entreprise et ne peuvent être reconstituées.]}
+\end{quote}
+
+Le cadre de travail imposait trois contraintes non négociables, qui ont structuré
+l'ensemble du stage : une \textbf{pile technologique fixée à l'avance}, une
+\textbf{phase d'étude obligatoire} avant toute écriture de code, et une
+\textbf{revue régulière avec le clinicien}.
+
+\section{Cahier des charges}
+
+Le différenciateur imposé était formulé explicitement :
+\emph{« transparence et ancrage : génération contrainte par citation sur une base
+de connaissances de médecine interne vétée, une ontologie symptôme/cause
+disciplinée, et un classement calibré en confiance, le tout revu dans une boucle
+serrée avec un clinicien »}.
+
+Il faut relever d'emblée que \textbf{ce cahier des charges ne fixe aucun objectif
+de précision diagnostique}. Les critères de réussite portent sur quatre axes :
+qualité diagnostique, calibration, justesse de l'abstention et qualité de
+l'explication. La précision n'en est qu'un sur quatre, et le différenciateur
+annoncé est la transparence.
+
+\begin{table}[H]
+  \centering
+  \caption{Pile technologique imposée par le cahier des charges.}
+  \label{tab:stack}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Couche} & \textbf{Outil imposé} \\
+    \midrule
+    Orchestration d'agents & LangGraph \cite{langgraph} --- machine à états, état persisté \\
+    Modèle de raisonnement & Claude Opus 4.x, pensée adaptative, effort élevé \\
+    Récupération           & BGE-M3 \cite{chen2024bgem3} (dense et sparse) dans Qdrant \\
+    Connaissances          & UMLS \cite{umls}, SNOMED CT et RxNorm \\
+    Calibration            & Prédiction conforme \cite{angelopoulos2023conformal} et confiance verbalisée \\
+    Évaluation             & AgentClinic \cite{schmidgall2024agentclinic} et grille clinicien \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Périmètre clinique}
+
+Le périmètre a été arrêté avec le médecin collaborateur et délibérément restreint
+à \textbf{trois présentations} : hyponatrémie, anémie et dyspnée inexpliquée. Ces
+trois présentations couvrent \textbf{17 causes racines} reliées par
+\textbf{101 liens} \emph{finding~$\rightarrow$~cause} pondérés.
+
+Cette restriction est un choix de conception, non une limitation subie. Une
+ontologie causale ne peut être curée à la main par un clinicien --- avec une
+pondération par arête qui ait un sens --- que sur un périmètre qu'il peut
+réellement relire. Elle s'appuie en outre sur deux constats de l'étude
+préalable : les résultats de MAI-DxO sont établis sur des cas ciblés, et le
+backbone structuré disponible dès la première semaine ne couvre que 49
+pathologies.
+
+\begin{table}[H]
+  \centering
+  \caption{Périmètre clinique arrêté avec le médecin collaborateur.}
+  \label{tab:perimetre}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} c X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Présentation} & \textbf{Causes} & \textbf{Enjeu de raisonnement dominant} \\
+    \midrule
+    Hyponatrémie & 6 & Interprétation d'examens biologiques dépendante du contexte \\
+    Anémie       & 5 & Discrimination entre mécanismes (production, destruction, spoliation) \\
+    Dyspnée      & 6 & Différentiel large, données biologiques souvent absentes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Déroulement et journal de stage}
+
+Le stage s'est déroulé sur huit semaines. La
+figure~\ref{fig:gantt} en donne l'ordonnancement ; les tâches sont formulées en
+verbes d'action, conformément au modèle de rapport.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1.28cm, y=-0.72cm]
+    \footnotesize
+    \foreach \i in {1,...,8} {
+      \node[text=axisink] at (\i-0.5, 0) {S\i};
+      \draw[gridink] (\i-1, 0.4) -- (\i-1, 8.6);
+    }
+    \draw[gridink] (8, 0.4) -- (8, 8.6);
+    \foreach \y/\lab/\a/\b in {
+      1/{Étudier l'état de l'art, arrêter le périmètre}/0/2,
+      2/{Concevoir la base de connaissances et l'ontologie}/1/3,
+      3/{Réaliser la boucle agentique LangGraph}/2/4,
+      4/{Initier la chaîne de preuves explicable}/3/5,
+      5/{Maîtriser la pondération et la calibration}/4/6,
+      6/{Concevoir la porte d'abstention}/5/6,
+      7/{Réaliser le harness d'évaluation}/6/7,
+      8/{Réaliser les baselines et livrer}/7/8}
+    {
+      \fill[accent!75] (\a+0.08, \y-0.26) rectangle (\b-0.08, \y+0.26);
+      \node[anchor=east, text width=5.6cm, align=right, font=\scriptsize]
+        at (-0.15, \y) {\lab};
+    }
+  \end{tikzpicture}
+  \caption{Diagramme de Gantt du déroulement du stage sur huit semaines.}
+  \label{fig:gantt}
+\end{figure}
+
+\paragraph{Semaines 1--2 : étudier et concevoir.} La phase d'étude obligatoire a
+produit une note d'état de l'art (chapitre~2) isolant, pour chaque système de
+frontière, la limite structurante qui justifie une décision de conception
+ultérieure. Le périmètre a été arrêté avec le clinicien, puis la base de
+connaissances et l'ontologie causale construites.
+
+\paragraph{Semaines 3--4 : réaliser et initier.} Implémentation de la machine à
+états, chaque n\oe ud étant une fonction pure sans dépendance au framework
+d'orchestration, donc testable isolément. Chaîne de preuves explicable et
+fabrique de cas synthétiques vétés.
+
+\paragraph{Semaines 5--6 : maîtriser et concevoir.} Pondération
+support/contradiction, confiance calibrée par hypothèse, porte d'abstention.
+C'est la période où plusieurs défauts silencieux ont été découverts par exécution
+réelle (chapitre~7).
+
+\paragraph{Semaines 7--8 : réaliser et livrer.} Harness d'évaluation, baselines
+imposées, campagnes de mesure, documentation technique et livraison.
+
+\newpage

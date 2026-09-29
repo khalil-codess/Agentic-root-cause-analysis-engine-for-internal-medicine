@@ -72,3 +72,19 @@ report/*.run.xml
 
 # Local Claude Code tooling config (session/machine-specific, not part of the deliverable)
 .claude/
+
+# Rapport de stage : sources LaTeX suivies, produits de compilation ignores.
+rapport_stage/main.pdf
+rapport_stage/*.aux
+rapport_stage/*.bbl
+rapport_stage/*.bcf
+rapport_stage/*.blg
+rapport_stage/*.fdb_latexmk
+rapport_stage/*.fls
+rapport_stage/*.log
+rapport_stage/*.out
+rapport_stage/*.toc
+rapport_stage/*.lof
+rapport_stage/*.lot
+rapport_stage/*.run.xml
+rapport_stage/*.bcf-SAVE-ERROR

@@ -1,0 +1,146 @@
+% =============================================================================
+%  Rapport de stage obligatoire — INSAT, DO-PFE-01
+%  Mohamed Khalil KOUKI — IIA5 — DeepShift AI
+%
+%  Structure imposée par le modèle DO-PFE-01 (introduction, entreprise,
+%  objectifs, journal de stage, travail réalisé, consolidation des acquis,
+%  conclusion, bibliographie), avec la profondeur technique que le sujet exige.
+%  Mise en forme : Garamond 12, interligne 1,5, marges 2,5 cm, texte justifié.
+% =============================================================================
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{csquotes}
+\usepackage{amsmath}
+\usepackage{ebgaramond}           % Garamond, recommandé par le modèle
+
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{parskip}
+\sloppy
+\emergencystretch=3em
+
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0.2ex}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{labelfont=bf, font=small, justification=centering}
+\captionsetup[table]{position=above}
+\captionsetup[figure]{position=below}
+
+\usepackage{enumitem}
+\setlist[itemize]{nosep, leftmargin=1.4em}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[L]{\scriptsize Direction de la Vie Universitaire et des Relations avec l'Environnement}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=accent, citecolor=black, linktoc=all}
+
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\centering}{\large\scshape Chapitre\ \thechapter}{10pt}{\LARGE\bfseries}
+\titlespacing*{\chapter}{0pt}{20pt}{28pt}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\raggedright}{}{0pt}{\LARGE\bfseries}
+\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{24pt}
+
+% ── Couleurs ─────────────────────────────────────────────────────────────────
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{tableheadbg}{HTML}{E8EDF2}
+\definecolor{arrowgray}{HTML}{7A7A80}
+\definecolor{axisink}{HTML}{55555A}
+\definecolor{gridink}{HTML}{DDDDE2}
+% Palette catégorielle validée pour la vision des couleurs : les trois teintes
+% restent séparables en deutéranopie et tritanopie (ΔE >= 9 sur toutes les paires).
+\definecolor{serieA}{HTML}{2A78D6}
+\definecolor{serieB}{HTML}{EB6834}
+\definecolor{serieC}{HTML}{1BAF7A}
+
+\tikzset{
+  phase/.style={rectangle, rounded corners=4pt, draw=accent, fill=accent!8,
+                text width=2.9cm, align=center, minimum height=1.05cm,
+                font=\small\bfseries},
+  arrow/.style={-{Stealth[length=6pt]}, thick, color=arrowgray},
+}
+
+\pgfplotsset{
+  rapportbar/.style={
+    ybar, width=0.9\textwidth, height=6cm, bar width=13pt, ymin=0,
+    axis lines*=left, axis line style={draw=axisink, line width=0.4pt},
+    tick align=outside, tick style={draw=axisink},
+    ymajorgrids=true, grid style={draw=gridink, line width=0.4pt},
+    label style={font=\small, text=axisink},
+    tick label style={font=\small, text=axisink},
+    legend style={font=\small, draw=gridink, fill=white,
+                  at={(0.5,1.05)}, anchor=south, legend columns=-1,
+                  /tikz/every even column/.append style={column sep=10pt}},
+  },
+}
+
+\usepackage[style=numeric, sorting=none, backend=biber]{biblatex}
+\addbibresource{bibliographie.bib}
+
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+% =============================================================================
+\begin{document}
+% =============================================================================
+
+% ── Page de garde ────────────────────────────────────────────────────────────
+\pagestyle{empty}
+\pagenumbering{gobble}
+\input{chapitres/couverture}
+
+\pagenumbering{roman}
+\pagestyle{plain}
+\input{chapitres/remerciements}
+\input{chapitres/resume}
+
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+\input{chapitres/acronymes}
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\input{chapitres/introduction}
+\input{chapitres/ch1_cadre}
+\input{chapitres/ch2_etat_art}
+\input{chapitres/ch3_conception}
+\input{chapitres/ch4_donnees}
+\input{chapitres/ch5_resultats}
+\input{chapitres/ch6_application}
+\input{chapitres/ch7_acquis}
+\input{chapitres/conclusion}
+
+\printbibliography[heading=bibintoc, title={Bibliographie}]
+
+\end{document}

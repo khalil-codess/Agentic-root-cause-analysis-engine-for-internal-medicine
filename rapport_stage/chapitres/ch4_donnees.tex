@@ -1,0 +1,152 @@
+% =============================================================================
+%  Chapitre 4 — Données et protocole d'évaluation
+% =============================================================================
+\chapter{Données et protocole d'évaluation}
+
+\section{Base de connaissances et ontologie}
+
+La base compte \textbf{1\,645 passages} indexés par BGE-M3 en représentations
+dense et sparse, stockés dans Qdrant. Le cahier des charges désignait initialement
+le \emph{Merck Manual} ; cette ressource étant sous copyright, la base repose sur
+\textbf{StatPearls} \cite{statpearls} --- relu par des cliniciens --- et sur
+Wikipédia. Substitution \textbf{validée par l'encadrant} pour un usage non
+commercial.
+
+\emph{Conséquence de licence, énoncée ici plutôt que découverte plus tard :}
+StatPearls est diffusé sous CC~BY-NC-ND, donc la base combinée relève de la
+licence la plus restrictive. Une industrialisation imposerait de l'en retirer.
+
+L'ontologie est un graphe de \textbf{109 n\oe uds et 118 arêtes}, couvrant les
+17 causes racines et les \emph{findings} qui y mènent, avec \textbf{101 liens
+pondérés}. Les \textbf{17 identifiants UMLS sur 17} ont été validés par le
+clinicien. Cette validation n'a pas été formelle : elle a corrigé une erreur
+réelle, une cause ayant été normalisée vers un \emph{signe} plutôt qu'un
+mécanisme --- « insuffisance médullaire » résolue en \emph{pancytopénie}. La
+correction a scindé la cause en aplasie médullaire et myélophtise. Aucun test
+n'aurait signalé cette erreur, qui produisait pourtant un différentiel
+cliniquement faux.
+
+\section{Audit des jeux de données publics}
+
+Les deux jeux imposés ont été \textbf{audités avant usage}, et ces audits ont
+changé la conception.
+
+\subsection{DDXPlus : audité, puis restreint}
+
+1\,025\,602 cas, 49 conditions. Une recherche explicite portant sur le sodium,
+l'hémoglobine, la ferritine, le MCV, le BNP, la créatinine et l'osmolalité
+retourne \textbf{aucun résultat} : le jeu est \textbf{dépourvu de toute valeur
+biologique}. Or l'interprétation contextuelle des examens est le c\oe ur du
+raisonnement sur l'hyponatrémie et l'anémie.
+
+\begin{table}[H]
+  \centering
+  \caption{Couverture du périmètre par DDXPlus, après audit.}
+  \label{tab:ddxplus}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Présentation} & \textbf{Couverture} \\
+    \midrule
+    Dyspnée      & 5 causes sur 6 --- exploitable \\
+    Anémie       & Label plat et indifférencié --- inutilisable comme cause racine \\
+    Hyponatrémie & \textbf{0~\%} --- aucune condition électrolytique \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+L'adaptateur a donc été \textbf{restreint à la dyspnée}. Émettre des cas dégradés
+pour les deux autres présentations aurait empoisonné le jeu de calibration, et
+l'aurait fait silencieusement. 300 cas ont été générés, équilibrés à 60 par cause.
+
+\subsection{AgentClinic : le protocole, pas le jeu de cas}
+
+Sur les 107 scénarios MedQA, \textbf{deux} seulement tombent dans le périmètre.
+Un troisième appariement apparent, \emph{Intraventricular Hemorrhage}, a été
+écarté après vérification : hémorragie cérébrale néonatale, et non cause d'anémie
+par spoliation. C'est donc le \textbf{protocole} de consultation séquentielle qui
+est adopté, non les données.
+
+\subsection{Contamination du split : la correction la plus conséquente}
+
+\textbf{188 des 300 cas} DDXPlus appartiennent à des grappes de quasi-doublons au
+seuil de Jaccard 0,80, certaines paires étant \textbf{textuellement identiques}.
+Un découpage naïf laissait \textbf{69 paires à cheval} entre calibration et
+test : les seuils fittés d'un côté étaient évalués sur les copies de l'autre, et
+\textbf{toutes les métriques en sortaient gonflées sans qu'aucune erreur ne le
+signale}.
+
+Le découpage se fait désormais par \textbf{composantes connexes} du graphe de
+similarité, ce qui le rend transitif.
+
+\begin{table}[H]
+  \centering
+  \caption{Effet de la correction du découpage.}
+  \label{tab:contamination}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{X c c}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Indicateur} & \textbf{Split naïf} & \textbf{Par composantes} \\
+    \midrule
+    Paires à cheval calibration/test & 69 & \textbf{0} \\
+    Taille d'échantillon effective (300 cas) & 300 annoncés & \textbf{211 groupes} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+La seconde ligne est la plus importante : la taille effective des 300 cas est de
+\textbf{211 groupes}. Toute barre d'erreur calculée sur 300 observations
+indépendantes serait fausse.
+
+\section{Protocole d'évaluation}
+
+Le harness \textbf{sépare d'abord, fitte ensuite} : seuil de marge et quantile
+conforme sont fittés sur la moitié calibration \textbf{uniquement}, et les
+mesures prises sur la moitié test. Le \textbf{manifeste du split} est enregistré
+dans le rapport JSON, pour qu'un relecteur vérifie qu'il n'a pas été choisi après
+coup.
+
+\subsection{Les trois runners : une ablation}
+
+Les deux baselines ne sont pas des repoussoirs : ce sont des \textbf{ablations},
+chacune retirant une couche pour attribuer sa contribution.
+
+\begin{table}[H]
+  \centering
+  \caption{Les trois runners comparés, et ce que chaque écart isole.}
+  \label{tab:runners}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{2.6cm} c c c X}
+    \toprule
+    \rowcolor{tableheadbg}
+    & \textbf{Base} & \textbf{Citations} & \textbf{Boucle} & \textbf{Ce que l'écart mesure} \\
+    \midrule
+    \texttt{single\_prompt} & non & aucune & non & la valeur de \textbf{l'ancrage} \\
+    \texttt{retrieval\_only} & 1 requête & \emph{non vérifiées} & non & la valeur de \textbf{la boucle agentique} \\
+    \textbf{Moteur RCA} & par cause & \textbf{vérifiées} & oui & --- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\texttt{retrieval\_only} est délibérément affaibli sur un point précis : le modèle
+est \emph{prié} de citer, et ce qu'il annonce est conservé tel quel. Rien ne
+vérifie qu'un identifiant cité a été récupéré. C'est exactement la différence sous
+test, et ses citations hallucinées sont informatives en elles-mêmes.
+
+\paragraph{Équité.} Les baselines reçoivent la \textbf{même liste fermée de
+causes} et la \textbf{même masse réservée} pour normaliser les confiances. Sans
+cela, leur top-1 mesurerait le formatage plutôt que le diagnostic, et une baseline
+rendant une cause à 1,0 paraîtrait parfaitement calibrée par construction.
+
+\subsection{Métriques}
+
+Top-$k$, \emph{DDx recall}, ECE, score de Brier, courbe risque--couverture, AURC,
+et \texttt{abstention\_lift} --- la différence de taux d'erreur entre cas déférés
+et cas traités. Cette dernière est \textbf{la} métrique de sécurité : un moteur
+qui défère sur tout affiche un risque nul et une valeur nulle ; seul un
+\emph{lift} franchement positif justifie la porte.
+
+\newpage

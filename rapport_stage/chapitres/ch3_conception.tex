@@ -1,0 +1,160 @@
+% =============================================================================
+%  Chapitre 3 — Conception et architecture
+% =============================================================================
+\chapter{Conception et architecture}
+
+\section{Vue d'ensemble}
+
+Le moteur reçoit un objet \texttt{PatientCase} validé --- symptômes, résultats
+biologiques, antécédents, comorbidités --- et produit un
+\texttt{RankedDifferential}. Entre les deux, une machine à états LangGraph
+enchaîne sept n\oe uds dont l'état complet est persisté par un
+\emph{checkpointer}, ce qui rend chaque exécution auditable a posteriori.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.42cm and 1.1cm]
+    \node[phase] (hyp) {Génération d'hypothèses};
+    \node[phase, below=of hyp] (ret) {Récupération de preuves};
+    \node[phase, below=of ret] (wei) {Pondération \& citations};
+    \node[phase, below=of wei] (ref) {Raffinement};
+    \node[phase, below=of ref] (ran) {Classement};
+    \node[phase, below=of ran] (cal) {Calibration};
+    \node[phase, below=of cal] (abs) {Porte d'abstention};
+
+    \draw[arrow] (hyp) -- (ret);
+    \draw[arrow] (ret) -- (wei);
+    \draw[arrow] (wei) -- (ref);
+    \draw[arrow] (ref) -- (ran);
+    \draw[arrow] (ran) -- (cal);
+    \draw[arrow] (cal) -- (abs);
+    \draw[arrow] (ref.east) -- ++(1.1,0) |- (ret.east)
+      node[pos=0.25, right, font=\scriptsize, text=arrowgray, align=left]
+      {boucle\\bornée};
+
+    \node[draw=accent, dashed, rounded corners, fit=(hyp)(abs), inner sep=7pt,
+          label={[font=\small\bfseries, text=accent]above:Machine à états LangGraph
+                 --- état persisté}] {};
+
+    \node[left=1.9cm of ret, align=center, font=\scriptsize, text width=2.9cm]
+      (kb) {\textbf{Base de connaissances}\\BGE-M3 $\rightarrow$ Qdrant\\1\,645 passages};
+    \node[left=1.9cm of ran, align=center, font=\scriptsize, text width=2.9cm]
+      (onto) {\textbf{Ontologie causale}\\109 n\oe uds, 118 arêtes\\17 causes, CUI UMLS};
+
+    \draw[arrow, dashed] (kb.east) -- (ret.west);
+    \draw[arrow, dashed] (onto.east) -- (wei.west);
+  \end{tikzpicture}
+  \caption{Architecture du moteur : sept n\oe uds, adossés à la base de
+           connaissances vétée et à l'ontologie causale curée.}
+  \label{fig:pipeline}
+\end{figure}
+
+Chaque n\oe ud est une \textbf{fonction pure} \texttt{RCAState $\rightarrow$ dict},
+sans dépendance au framework d'orchestration. Cette contrainte, tenue dès la
+semaine~3, a deux effets pratiques : chaque n\oe ud est testable isolément sans
+monter de graphe, et la couche d'appel au modèle est restée interchangeable ---
+un point décisif, le modèle imposé n'ayant finalement jamais pu être exécuté.
+
+\begin{table}[H]
+  \centering
+  \caption{Rôle de chaque n\oe ud de la machine à états.}
+  \label{tab:noeuds}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\ttfamily\small}p{4.2cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{\normalfont\rmfamily N\oe ud} & \textbf{Rôle} \\
+    \midrule
+    hypothesis\_generation & Propose les causes candidates dans la liste fermée du périmètre \\
+    evidence\_retrieval & Interroge la base \textbf{par cause}, et non par requête partagée \\
+    evidence\_weighting & Classe support/contradiction, pondère, élague les causes non ancrées \\
+    refinement & Boucle bornée relançant une récupération ciblée \\
+    ranking & Ordonne le différentiel selon le score combiné \\
+    calibration & Prédiction conforme et mélange de la confiance verbalisée \\
+    abstain\_gate & Quatre règles d'abstention ; répondre ou escalader \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Décisions de conception structurantes}\label{sec:decisions}
+
+Les décisions ci-dessous ont toutes été prises \emph{après} qu'une exécution
+réelle a montré que l'alternative évidente échouait --- c'est ce qui les rend
+transmissibles.
+
+\subsection{Une cause réfutée reste dans le différentiel}
+
+La règle d'élagage ne supprime qu'une cause \textbf{sans aucune preuve ancrée}.
+Une cause ne portant que des preuves contradictoires est conservée, score nul, en
+bas de liste.
+
+\emph{Motif :} l'énoncé « on a envisagé telle cause, et voici pourquoi on
+l'écarte » est un livrable de premier ordre. Une cause silencieusement supprimée
+est indiscernable d'une cause jamais envisagée.
+
+\subsection{Somme saturante plutôt que noisy-OR}
+
+Le score d'une cause combine support et contradiction selon
+\[
+  \text{score} = \operatorname{sat}(\text{support}) \times
+                 \bigl(1 - \operatorname{sat}(\text{contradiction})\bigr),
+  \qquad \operatorname{sat}(m) = \frac{m}{m+k}.
+\]
+
+Le noisy-OR, pourtant le choix classique, \textbf{sature trop vite} : trois
+preuves de poids 0,85 donnent 0,997, ce qui aplatit toutes les hypothèses bien
+étayées et détruit la discrimination du classement --- la raison d'être même d'un
+différentiel. La somme saturante donne 0,56 sur les mêmes entrées. La forme
+multiplicative est délibérée : une contradiction forte tire le score vers zéro et
+ne peut pas être annulée en empilant du support.
+
+\subsection{Les résultats biologiques sont aveugles au contexte}
+
+Une osmolalité urinaire à 420~mOsm/kg est dans la plage physiologique 50--1200,
+donc « normale ». Chez un patient hyponatrémique, elle est
+\textbf{inappropriément concentrée} --- ce qui \emph{est} le critère du SIADH.
+
+Avant l'introduction du module de correspondance, le recouvrement mesuré entre
+les résultats des cas et les \emph{findings} de l'ontologie était
+\textbf{nul} : les forces d'arêtes curées par le clinicien ne servaient à rien.
+Les seuils de Schwartz-Bartter, tirés de la base de connaissances, établissent ce
+lien.
+
+\subsection{Le conformal est calibré par présentation}\label{sec:conformal}
+
+La garantie de couverture ne tient que si calibration et test sont
+\textbf{échangeables}. Les cas de dyspnée issus de DDXPlus ne le sont pas avec des
+cas d'hyponatrémie : autres causes, autre présentation, et aucune donnée
+biologique. Le calibrateur \textbf{refuse} donc une présentation sur laquelle il
+n'a pas été fitté, plutôt que de rendre un nombre sans garantie derrière. Ce
+refus est un comportement nominal, pas une erreur.
+
+\subsection{La confiance verbalisée est mélangée, jamais substituée}
+
+La confiance verbalisée par un modèle de langage est notoirement sur-estimée.
+Elle est mélangée au score dérivé avec un poids de 0,35 --- sous 0,5
+délibérément, le score dérivé étant traçable jusqu'aux passages cités alors que
+l'élicitée ne l'est pas. \textbf{Garde-fou :} une cause dépourvue de preuve
+supportante ancrée ne peut pas être remontée par la confiance élicitée, ce qui
+réintroduirait exactement la croyance non ancrée que le moteur combat.
+
+\subsection{Les médicaments atteignent l'ontologie}
+
+\texttt{finding:diuretic\_use} porte une arête pondérée à 0,6 par le clinicien
+vers l'hyponatrémie hypovolémique, et cette arête était \textbf{morte} : le champ
+\texttt{medications} partait dans le prompt sans jamais être converti en
+\emph{finding}. Un patient sous hydrochlorothiazide --- cause médicamenteuse
+manuelle de l'hyponatrémie --- ne contribuait donc rien par le chemin pondéré.
+
+La correspondance se fait par \textbf{classe} de médicament (thiazidiques,
+diurétiques de l'anse, épargneurs potassiques, acétazolamide) et non par le
+vocabulaire RxNorm, qui est de ce fait \textbf{retiré du périmètre annoncé} :
+aucun des 17 concepts curés n'est un médicament, il n'y a rien à normaliser.
+
+Un finding tombe de cette correction : \texttt{urine\_sodium\_high\_no\_diuretic}
+existe comme n\oe ud distinct précisément parce que les thiazidiques élèvent la
+natriurèse ; sous diurétique, la valeur cesse d'être une preuve sur autre chose.
+La moitié « no\_diuretic » de son nom n'était pas vérifiable tant que les
+médicaments étaient illisibles.
+
+\newpage

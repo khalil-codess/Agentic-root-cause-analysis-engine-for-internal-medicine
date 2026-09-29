@@ -1,0 +1,106 @@
+% =============================================================================
+%  Chapitre 2 — État de l'art et positionnement
+% =============================================================================
+\chapter{État de l'art et positionnement}
+
+Le cahier des charges imposait une phase d'étude préalable à toute écriture de
+code, avec une exigence explicite : \emph{« chaque choix de conception que vous
+ferez ensuite doit référencer cette note »}. Ce chapitre en restitue l'essentiel.
+Il ne décrit pas les systèmes pour eux-mêmes : il isole, pour chacun, la
+\textbf{limite structurante} qui justifie une décision de conception du moteur.
+
+\section{Raisonnement diagnostique agentique}
+
+\paragraph{MAI-DxO \cite{nori2025maidxo}.} Orchestrateur \emph{model-agnostic}
+simulant un panel de médecins virtuels sur une boucle de diagnostic séquentiel.
+Cinq rôles structurent le panel, dont un \emph{Dr.~Challenger} qui cherche
+activement les preuves contradictoires. Les résultats rapportés situent les
+généralistes à 19,9~\% de diagnostics corrects, le modèle o3 seul à 78,6~\%, et
+MAI-DxO jusqu'à \textbf{85,5~\%}.
+
+\emph{Limite structurante :} le système \textbf{n'expose aucune chaîne de preuve
+documentaire vérifiable}. Le différentiel s'appuie sur le raisonnement interne du
+panel, jamais sur une citation traçable. C'est exactement le vide que la
+génération contrainte par citation vient combler.
+
+\paragraph{AMIE \cite{tu2025amie}.} Agent conversationnel optimisé pour
+l'anamnèse, supérieur à vingt généralistes sur 30 des 32 axes évalués par des
+cliniciens dans une étude randomisée de type OSCE.
+
+\emph{Fait déterminant :} même en fournissant à AMIE les transcriptions produites
+par les généralistes, son extraction du différentiel reste supérieure --- le gain
+vient du \textbf{raisonnement}, pas de la collecte d'information. Ce constat
+valide le choix de partir d'une image clinique déjà structurée plutôt que de
+résoudre le dialogue patient--médecin.
+
+\section{Frameworks multi-agents médicaux}
+
+\paragraph{MedAgents \cite{tang2024medagents}.} Framework zero-shot sans
+récupération. Son enseignement est contre-intuitif et structurant :
+\textbf{77~\% des erreurs} proviennent d'une connaissance de domaine manquante ou
+mal récupérée, contre \textbf{8~\%} seulement imputables au raisonnement. Ce qui
+manque n'est donc pas davantage de rôles, mais un ancrage documentaire fiable ---
+que MedAgents choisit explicitement de ne pas mettre en place.
+
+\paragraph{MedAgent-Pro \cite{wang2025medagentpro}.} Raisonnement hiérarchique à
+deux niveaux, avec vérification réflexive. C'est le système publié le plus proche
+de l'architecture visée --- mais \textbf{sans contrainte de citation stricte ni
+calibration formelle}.
+
+\section{Abstention et calibration}
+
+Le survey de référence \cite{wen2025abstention} ouvre sur un avertissement qui
+tient lieu d'exigence de sécurité : \emph{« un outil d'aide au diagnostic qui ne
+dit jamais je ne sais pas n'est pas sûr »}. Il formalise la décision d'abstention
+selon trois perspectives : la répondabilité de la question, la connaissance
+réelle du modèle au-delà de sa confiance apparente, et les valeurs humaines.
+
+Au stade de l'inférence, la \textbf{prédiction conforme}
+\cite{angelopoulos2023conformal} fournit une garantie de couverture
+distribution-free, sous réserve d'échangeabilité entre calibration et test ---
+réserve qui aura des conséquences directes sur la conception (§\ref{sec:conformal}).
+
+\section{Benchmarks et données}
+
+\paragraph{AgentClinic \cite{schmidgall2024agentclinic}.} Son résultat central
+conditionne tout protocole d'évaluation sérieux : \textbf{les benchmarks de
+questions-réponses statiques surestiment fortement la compétence clinique
+réelle}. Les mêmes questions posées en format séquentiel font chuter la précision
+jusqu'à un dixième de la précision statique.
+
+\paragraph{DDXPlus \cite{tchango2022ddxplus}.} Environ 1,3~million de patients
+synthétiques avec différentiel de référence, désigné comme backbone structuré du
+projet. Le chapitre~4 montre que son usage a dû être sévèrement restreint après
+audit.
+
+\section{Positionnement}
+
+\begin{table}[H]
+  \centering
+  \caption{Synthèse comparative des systèmes étudiés.}
+  \label{tab:synthese}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{2.3cm} X X X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Système} & \textbf{Rôles} & \textbf{Ancrage documentaire} &
+    \textbf{Calibration / abstention} \\
+    \midrule
+    MAI-DxO & 5 rôles & Aucun --- non traçable & Seuil interne, non calibré \\
+    AMIE & 4 rôles en self-play & Aucun --- pas de citation & Confiance interne, non exposée \\
+    MedAgents & 5 étapes & Explicitement absent & Aucune \\
+    MedAgent-Pro & 2 niveaux & RAG sans citation stricte & Aucune calibration formelle \\
+    \textbf{Ce projet} & Génération, contradiction, abstention &
+    \textbf{Citation obligatoire + ontologie UMLS} &
+    \textbf{Conforme + confiance verbalisée} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Le projet n'est pas un concurrent de frontière sur la précision brute. Il
+\textbf{occupe l'espace vacant} entre une performance élevée mais opaque --- celle
+de MAI-DxO et d'AMIE --- et une exigence d'auditabilité clinique que ni l'un ni
+l'autre ne satisfait.
+
+\newpage

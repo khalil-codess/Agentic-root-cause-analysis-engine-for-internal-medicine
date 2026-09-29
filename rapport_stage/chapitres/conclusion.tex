@@ -1,0 +1,108 @@
+% =============================================================================
+%  Conclusion générale et perspectives
+% =============================================================================
+\chapter*{Conclusion générale et perspectives}
+\phantomsection
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale}{Conclusion générale}
+
+\section*{Bilan}
+
+Ce stage a produit un moteur d'analyse de cause racine fonctionnel de bout en
+bout : une machine à états de sept n\oe uds, une base de connaissances vétée de
+1\,645 passages, une ontologie causale de 109 n\oe uds dont les dix-sept
+identifiants UMLS sont validés par un clinicien, une calibration conforme, une
+porte d'abstention, un harness d'évaluation avec deux baselines, et une
+application de consultation. L'ensemble est couvert par 312 tests hors-ligne
+exécutables sans clé d'API ni service externe.
+
+\begin{table}[H]
+  \centering
+  \caption{État des livrables et des critères de réussite du cahier des charges.}
+  \label{tab:bilan}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{6.4cm} X}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Point du cahier des charges} & \textbf{État} \\
+    \midrule
+    Moteur agentique, différentiels classés et expliqués & \textbf{Livré} \\
+    Évaluation validée par médecin sur cas co-curés & \textbf{Substituée} --- écart documenté \\
+    Rapport de transparence et démonstration en direct & \textbf{Livré} \\
+    Code reproductible (VCS, environnement, seeds) & \textbf{Livré} \\
+    Qualité diagnostique (top-$k$, DDx recall) & \textbf{Mesurée} sur deux corpus \\
+    Calibration (ECE, Brier, risque--couverture) & \textbf{Mesurée} ; conforme non dégénéré sur la dyspnée \\
+    Justesse de l'abstention & \textbf{Non atteinte} --- requiert le clinicien \\
+    Qualité de l'explication (rubrique clinicien) & \textbf{Non atteinte} --- requiert le clinicien \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section*{Points forts}
+
+La \textbf{traçabilité} est acquise : toute affirmation affichée renvoie à un
+passage réellement récupéré, et une affirmation non ancrable est rejetée plutôt
+qu'atténuée. Aucune des deux baselines ne produit cela.
+
+La \textbf{sécurité} est le résultat le plus net. Le moteur est le seul des trois
+à refuser de conclure, et il refuse sur des cas qu'il aurait manqués : lift
+d'abstention $+0{,}900$ contre deux baselines négatives, et surtout AURC de 0,020
+contre 0,096 et 0,114 --- chiffre plus robuste car intégré sur toute la plage de
+couverture.
+
+Sur \textbf{patients réels}, le moteur atteint 100~\% de top-1 en s'engageant sur
+la totalité des cas, quand la meilleure baseline en décline trois sur sept.
+
+\section*{Points faibles}
+
+Ils doivent être énoncés avec la même netteté. Le moteur \textbf{ne devance ses
+baselines sur aucune métrique d'exactitude brute}, et perd nettement en DDx recall
+sur un corpus dépourvu de biologie --- pour une raison que la conception prédit,
+ce qui l'explique sans l'excuser. Sa calibration est la moins bonne des trois.
+
+Le modèle de raisonnement imposé n'a jamais été exécuté, faute de crédit d'API :
+tous les chiffres proviennent d'un modèle de substitution, ce que le code
+estampille lui-même.
+
+Enfin, \textbf{deux des quatre critères de réussite restent sans donnée}. L'
+instrument de mesure est construit, les formulaires se génèrent ; c'est la session
+de revue clinicien qui manque.
+
+\section*{Perspectives}
+
+\paragraph{Immédiat --- élargir le corpus de patients réels.} C'est le chantier
+qui changerait les conclusions. Les meilleurs résultats du moteur sont sur données
+réelles, et il n'y en a que sept en test, au plafond : le test n'a pas
+discriminé. Soixante \emph{case reports} donneraient une trentaine de cas de test
+sur données porteuses de biologie et couvrant les trois présentations. Le
+récupérateur existe ; c'est environ une journée de quota.
+
+\paragraph{Immédiat --- obtenir un accès au modèle imposé} et rejouer
+l'évaluation : le harness est prêt, seul le fournisseur change dans la
+configuration.
+
+\paragraph{Court terme --- ajuster les trois paramètres} restés à leurs valeurs
+par défaut, ce que les 32 cas de calibration rendent désormais possible. C'est la
+piste la plus directe vers l'ECE de 0,5 qui persiste chez les trois runners.
+
+\paragraph{Court terme --- connecter les antécédents, les comorbidités et
+l'histoire à l'ontologie}, comme viennent de l'être les médicaments : une
+vingtaine d'arêtes curées restent mortes, et le correctif est de même nature.
+
+\paragraph{Plus loin --- faire tourner le protocole de consultation séquentielle
+à l'échelle.} Il produit désormais des chiffres, mais sur trois cas. C'est lui qui
+mesure ce que l'évaluation statique ne peut pas atteindre : si le moteur sait
+\textbf{quoi demander}, et s'il sait \textbf{s'arrêter}.
+
+\section*{Ce que je retiens}
+
+En apprentissage automatique appliqué à la santé, la difficulté n'est pas
+d'obtenir un chiffre : elle est de savoir si ce chiffre veut dire quelque chose.
+Les six défauts du tableau~\ref{tab:defauts} en sont la démonstration --- aucun ne
+levait d'erreur, chacun aurait produit un résultat faux et crédible.
+
+C'est cette exigence, plus que toute technique particulière, que je retiens de ces
+huit semaines.
+
+\newpage

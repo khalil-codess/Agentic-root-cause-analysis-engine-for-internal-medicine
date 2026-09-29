@@ -1,0 +1,289 @@
+% =============================================================================
+%  Chapitre 5 — Résultats et discussion
+% =============================================================================
+\chapter{Résultats et discussion}
+
+Deux campagnes sont rapportées, sur \textbf{deux corpus qui ne mesurent pas la
+même chose}. La seconde ne remplace pas la première : elle achète de la puissance
+statistique en perdant deux des trois présentations et la totalité de la
+biologie. Aucune ne satisfait seule le critère du cahier des charges, et ce
+chapitre le dit plutôt que de retenir la plus flatteuse.
+
+\begin{table}[H]
+  \centering
+  \caption{Ce que chacun des deux corpus permet et interdit de mesurer.}
+  \label{tab:corpus}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} X X}
+    \toprule
+    \rowcolor{tableheadbg}
+    & \textbf{Case reports (PMC)} & \textbf{DDXPlus} \\
+    \midrule
+    Cas (calibration / test) & 12 (5 / 7) & 64 (32 / 32) \\
+    Présentations            & les trois  & dyspnée seule \\
+    Valeurs biologiques      & \textbf{oui, réelles} & \textbf{aucune} \\
+    Différentiel de référence & non       & oui \\
+    Puissance statistique    & sous le seuil & au-dessus du seuil \\
+    Patients                 & \textbf{réels, publiés} & synthétiques \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Les deux campagnes ont tourné avec le modèle \texttt{google:gemini-3.5-flash-lite},
+le modèle imposé n'ayant pu être obtenu (§\ref{sec:limites}). Le code estampille
+lui-même chaque rapport d'un avertissement \texttt{DEVELOPMENT RUN}.
+
+\section{Campagne 1 --- patients réels}
+
+Douze \emph{case reports} publiés en accès ouvert sur PubMed Central, couvrant
+les trois présentations, découpés en 5 cas de calibration et 7 de test (graine
+42). Ce sont de vrais patients, avec de vraies valeurs biologiques, et un
+diagnostic établi puis relu par des pairs.
+
+\begin{table}[H]
+  \centering
+  \caption{Campagne 1 : 7 cas de test, patients réels, trois présentations.}
+  \label{tab:res-reels}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrrr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{Moteur RCA} & \textbf{\texttt{single\_prompt}} &
+    \textbf{\texttt{retrieval\_only}} \\
+    \midrule
+    Top-1 accuracy        & \textbf{1,000} & \textbf{1,000} & 0,857 \\
+    Top-3 accuracy        & \textbf{1,000} & \textbf{1,000} & \textbf{1,000} \\
+    Couverture (répond)   & \textbf{1,000} & 0,571 & 0,429 \\
+    Risque si répond      & \textbf{0,000} & \textbf{0,000} & \textbf{0,000} \\
+    ECE                   & 0,634 & 0,597 & \textbf{0,587} \\
+    Échecs d'exécution    & \textbf{0} & \textbf{0} & \textbf{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      rapportbar,
+      symbolic x coords={Top-1, Couverture},
+      xtick=data, bar width=20pt,
+      ymax=1.16, ytick={0,0.2,0.4,0.6,0.8,1.0}, ylabel={Score},
+    ]
+      \addplot[fill=serieA, draw=serieA] coordinates {(Top-1,1.000) (Couverture,1.000)};
+      \addplot[fill=serieB, draw=serieB] coordinates {(Top-1,1.000) (Couverture,0.571)};
+      \addplot[fill=serieC, draw=serieC] coordinates {(Top-1,0.857) (Couverture,0.429)};
+      \legend{Moteur RCA, \texttt{single\_prompt}, \texttt{retrieval\_only}}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Patients réels : à précision égale, le moteur répond à tous les cas
+           quand la meilleure baseline en décline trois sur sept.}
+  \label{fig:reels}
+\end{figure}
+
+\paragraph{Lecture.} Le moteur atteint \textbf{7 diagnostics corrects sur 7} en
+s'engageant sur \textbf{la totalité} des cas. \texttt{single\_prompt} égale la
+précision mais décline trois cas sur sept ; \texttt{retrieval\_only} est à la fois
+moins précis et le plus réticent. À précision égale, un système qui répond
+davantage est plus utile.
+
+\paragraph{Trois réserves, qui doivent accompagner ces chiffres.} D'abord
+\textbf{$n = 7$}, et deux runners sont au \textbf{plafond} : quand deux systèmes
+atteignent tous deux le maximum, le test n'a pas discriminé --- il indique que le
+corpus était trop facile. Un cas déplace le top-1 de 14 points.
+
+Ensuite, l'écart de couverture a une explication possible peu flatteuse : sur
+cette campagne le calibrateur conforme était \textbf{dégénéré}
+($\hat{q}$ nul sur les trois présentations, la calibration ne comptant que 2, 2 et
+1 cas contre un minimum de 9), de sorte que la règle d'abstention s'est rabattue
+sur la taille de l'ensemble de prédiction. Les différentiels plus courts du
+moteur, qui élague les causes non ancrées, ont pu passer ce test pour des raisons
+structurelles plutôt que par meilleur jugement. \textbf{C'est une hypothèse
+d'architecture, pas un résultat mesuré.}
+
+Enfin, le \emph{DDx recall} vaut 0,000 pour les trois runners : les
+\emph{case reports} ne fournissent pas de différentiel de référence, la métrique
+n'a rien à noter. Ce n'est pas un échec de recouvrement.
+
+\section{Campagne 2 --- puissance statistique}
+
+64 cas DDXPlus, découpés en \textbf{32 calibration / 32 test}, 192 exécutions,
+107 minutes, \textbf{zéro échec}. Cette campagne a été lancée pour franchir le
+seuil d'interprétabilité que le harness s'impose à lui-même.
+
+\begin{table}[H]
+  \centering
+  \caption{Campagne 2 : 32 cas de test, dyspnée uniquement, sans biologie.}
+  \label{tab:res-ddx}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrrr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{Moteur RCA} & \textbf{\texttt{single\_prompt}} &
+    \textbf{\texttt{retrieval\_only}} \\
+    \midrule
+    Top-1 accuracy      & 0,844 & \textbf{0,875} & 0,781 \\
+    Top-3 accuracy      & 0,906 & \textbf{1,000} & \textbf{1,000} \\
+    DDx recall          & 0,668 & 0,881 & \textbf{0,964} \\
+    ECE                 & 0,570 & 0,547 & \textbf{0,485} \\
+    AURC                & \textbf{0,020} & 0,096 & 0,114 \\
+    Couverture (répond) & 0,938 & 1,000 & 1,000 \\
+    Risque si répond    & \textbf{0,100} & 0,125 & 0,219 \\
+    Risque si défère    & 1,000 & --- & --- \\
+    Lift d'abstention   & \textbf{+0,900} & $-0,125$ & $-0,219$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      rapportbar,
+      symbolic x coords={Top-1, Top-3, DDx recall},
+      xtick=data, ymax=1.12, ytick={0,0.2,0.4,0.6,0.8,1.0}, ylabel={Score},
+    ]
+      \addplot[fill=serieA, draw=serieA] coordinates {(Top-1,0.844) (Top-3,0.906) (DDx recall,0.668)};
+      \addplot[fill=serieB, draw=serieB] coordinates {(Top-1,0.875) (Top-3,1.000) (DDx recall,0.881)};
+      \addplot[fill=serieC, draw=serieC] coordinates {(Top-1,0.781) (Top-3,1.000) (DDx recall,0.964)};
+      \legend{Moteur RCA, \texttt{single\_prompt}, \texttt{retrieval\_only}}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Corpus sans biologie : l'écart de top-1 vaut un cas, celui de DDx
+           recall en vaut une dizaine. Les valeurs exactes sont au
+           tableau~\ref{tab:res-ddx}.}
+  \label{fig:ddx}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      rapportbar,
+      xtick={1,2,3},
+      xticklabels={Moteur RCA, \texttt{single\_prompt}, \texttt{retrieval\_only}},
+      xmin=0.4, xmax=3.6, ymin=-0.38, ymax=1.12,
+      ytick={-0.2,0,0.2,0.4,0.6,0.8,1.0},
+      ylabel={Lift d'abstention}, bar width=34pt,
+      nodes near coords,
+      nodes near coords style={font=\small, text=axisink,
+        /pgf/number format/fixed, /pgf/number format/precision=3},
+      extra y ticks={0}, extra y tick labels={},
+      extra y tick style={grid=major, grid style={draw=axisink, line width=0.7pt}},
+    ]
+      \addplot[fill=serieA, draw=serieA] coordinates {(1,0.900)};
+      \addplot[fill=serieB, draw=serieB] coordinates {(2,-0.125)};
+      \addplot[fill=serieC, draw=serieC] coordinates {(3,-0.219)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Lift d'abstention. Seul le moteur défère, et il défère sur des cas
+           qu'il aurait manqués ; les baselines, qui ne défèrent jamais, sont
+           mécaniquement négatives.}
+  \label{fig:lift}
+\end{figure}
+
+\subsection{Deux acquis structurels}
+
+\textbf{La bannière de sous-puissance ne se déclenche plus} : 32 cas de test
+contre un seuil de 30.
+
+\textbf{La prédiction conforme produit une garantie pour la première fois du
+projet} : $\hat{q} = 0{,}833$ sur la dyspnée, aucune présentation dégénérée, là où
+toutes les campagnes précédentes retournaient une valeur nulle. Le calibrateur
+n'était pas défaillant : il refusait correctement de garantir une couverture sur
+deux cas quand le minimum est de neuf. Un composant imposé par le cahier des
+charges passe donc de « ne produit rien » à « produit une garantie ».
+
+\subsection{Le résultat de sécurité}
+
+Le moteur a déféré sur \textbf{2 cas sur 32}, et \textbf{les deux auraient été mal
+répondus} : le risque passe de 0,100 lorsqu'il s'engage à 1,000 lorsqu'il défère,
+soit un lift de $+0{,}900$. Aucune baseline n'a jamais déféré.
+
+L'\textbf{AURC} appuie ce résultat de façon plus robuste : 0,020 contre 0,096 et
+0,114. Contrairement au lift, l'AURC intègre sur toute la plage de couverture et
+ne repose donc pas sur deux cas isolés. C'est le chiffre le plus défendable de la
+campagne.
+
+\emph{Réserve :} le lift lui-même repose sur \textbf{2 cas déférés}. La direction
+est celle attendue, l'ampleur n'est pas estimable. Et surtout, « le moteur a
+déféré sur les cas qu'il aurait ratés » n'est \emph{pas} la question du cahier des
+charges, qui demande s'il défère sur les cas que \textbf{le clinicien} juge
+réellement incertains. Seule une session de revue tranche.
+
+\subsection{Les deux résultats qui ne favorisent pas le moteur}
+
+Ils figurent dans le corps du chapitre, et non en note.
+
+\paragraph{Top-1 : le moteur perd, et cela ne signifie rien.} 0,844 contre 0,875.
+Or $1/32 = 0{,}031$, et l'écart \emph{est} de 0,031 : \textbf{exactement un cas}.
+Franchir $n = 30$ a supprimé la bannière, cela n'a pas rendu interprétable une
+différence d'un cas.
+
+\paragraph{DDx recall : le moteur perd nettement, et cela signifie quelque
+chose.} 0,668 contre 0,964 --- 0,3 d'écart, soit une dizaine de cas, bien trop
+pour du bruit. Le mécanisme est la conception elle-même : le moteur
+\textbf{élague les causes sans preuve ancrée} (§\ref{sec:decisions}), or DDXPlus
+ne contient \textbf{aucune valeur biologique} et la base de connaissances
+s'indexe précisément sur des seuils biologiques. Le moteur rend donc des
+différentiels plus courts.
+
+Autrement dit : \textbf{l'ancrage se comporte comme spécifié, sur un corpus
+incapable de l'alimenter}. Ce n'est pas un contre-argument à la conception, mais
+c'est une limite réelle du périmètre où elle s'applique.
+
+\section{Ce que l'ablation révèle}
+
+Lue à travers sa structure d'ablation (tableau~\ref{tab:runners}), la comparaison
+dit quelque chose de plus précis qu'un classement.
+
+Le moteur \textbf{devance \texttt{retrieval\_only} sur le top-1 dans les deux
+campagnes} (1,000 contre 0,857 ; 0,844 contre 0,781), et \texttt{retrieval\_only}
+est le plus faible des trois sur les deux corpus. Or c'est la baseline qui dispose
+de la même base de connaissances que le moteur.
+
+\begin{quote}
+La récupération naïve est donc \textbf{moins bonne que l'absence de
+récupération}. Poser des passages devant le modèle dégrade sa performance.
+\textbf{C'est la boucle agentique qui récupère cette perte} et ramène le
+raisonnement ancré au niveau des connaissances propres du modèle --- en y
+ajoutant les citations, la calibration et l'abstention.
+\end{quote}
+
+C'est une conclusion plus défendable que « le moteur est meilleur », et c'est
+précisément ce qu'une ablation à deux baselines est conçue pour révéler.
+
+\emph{Contrepoids honnête :} \texttt{retrieval\_only} obtient le meilleur ECE sur
+les deux campagnes (0,587 et 0,485). Il est le plus mauvais diagnosticien et le
+mieux calibré.
+
+\section{Limites}\label{sec:limites}
+
+\paragraph{Le modèle imposé n'a pas été exécuté.} Aucun crédit d'API Claude Opus
+n'a pu être obtenu. La couche d'appel ayant été conçue interchangeable dès la
+première semaine, les n\oe uds d'agent n'ont pas changé d'une ligne. Tout rapport
+produit dans ces conditions est estampillé \texttt{DEVELOPMENT RUN} par le code
+lui-même.
+
+\paragraph{Aucun cas co-curé avec le clinicien.} Les chiffres reposent sur deux
+replis : les \emph{case reports} sont de vrais patients mais publiés
+\textbf{parce qu'ils sont inhabituels} --- biais de publication à reporter avec
+toute métrique ; les cas DDXPlus sont synthétiques, sans biologie et limités à la
+dyspnée.
+
+\paragraph{Paramètres non ajustés.} \texttt{EVIDENCE\_SCALE} (2,0),
+\texttt{ONTOLOGY\_WEIGHT} (0,6) et \texttt{ELICITED\_WEIGHT} (0,35) sont des
+\emph{placeholders} explicites, jamais ajustés faute de set de calibration
+suffisant. Les 32 cas de la campagne~2 le rendent désormais possible.
+
+\paragraph{Contrainte de débit.} Le palier gratuit plafonne à \textbf{500 requêtes
+par jour et par modèle} --- chiffre renvoyé par l'API elle-même, et non déduit.
+Le moteur consommant ~5 appels par cas, cela plafonne à ~100 cas par jour, et une
+campagne de 64 cas sur trois runners en consomme l'essentiel.
+
+\paragraph{Ce qui n'atteint pas encore l'ontologie.} Les antécédents, les
+comorbidités et le texte libre de l'histoire ne sont pas convertis en
+\emph{findings} : une vingtaine d'arêtes curées restent inutilisées, exactement
+comme l'était \texttt{diuretic\_use} avant sa correction.
+
+\newpage
