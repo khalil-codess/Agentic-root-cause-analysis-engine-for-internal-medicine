@@ -1,39 +1,38 @@
 # Theme for the live consultation app.
 #
-# Adapted from Streamlit's bundled "financial-dashboard" config -- a deliberately
-# conservative dark palette built for reading numbers, which is what this screen
-# does. Native theme tokens throughout rather than injected CSS: they apply to
-# every element, survive upgrades, and do not depend on internal class names.
+# Warm neutral ground, single sand accent. Native theme tokens throughout rather
+# than injected CSS: they apply to every element, survive upgrades, and do not
+# depend on internal class names.
 #
-# Three defects in the previous palette drove the change, all visible on screen:
-# input fields sat only a few percent off the page background and so had no
-# edges; labels were too dim against an already-dark ground; and the results
-# table showed the default light dataframe grid because nothing styled it.
+# Why warm neutrals and not the slate this replaced: in this app green, red and
+# orange already carry meaning -- supports, contradicts, refused to commit -- and
+# blue sits on the informational badges. A blue-grey ground put the chrome in the
+# same family as one of those signals. Stone greys have no semantic neighbour, so
+# every saturated thing on the page means something.
 
 [theme]
 base = "dark"
 
-# Teal, not the template's blue. `blueColor` below is already spent on semantic
-# badges (the presenting problem, informational marks), and a blue primary would
-# make the accent and those badges indistinguishable.
-primaryColor = "#2DD4BF"
-linkColor = "#2DD4BF"
+# Sand, deep enough to carry white text. Streamlit renders primary-button labels
+# in white against this colour, so the pale sand this was drawn from (#D6C3A5)
+# would have produced an unreadable button. The lighter tone survives as
+# linkColor, where the text is the colour rather than sitting on it.
+primaryColor = "#A67C52"
+linkColor = "#D6C3A5"
 linkUnderline = false
 
-backgroundColor = "#0F172A"           # deep slate
-secondaryBackgroundColor = "#1E293B"  # fields and surfaces, clearly lifted off it
-codeBackgroundColor = "#1E293B"
-textColor = "#F1F5F9"
-codeTextColor = "#CBD5E1"
-borderColor = "#334155"
+backgroundColor = "#1C1917"           # warm near-black (stone)
+secondaryBackgroundColor = "#292524"  # surfaces and fields, lifted off it
+codeBackgroundColor = "#292524"
+textColor = "#FAFAF9"
+codeTextColor = "#D6D3D1"
+borderColor = "#44403C"
 
 showWidgetBorder = true
 showSidebarBorder = true
 baseRadius = "8px"
 buttonRadius = "8px"
 
-# Inter for text, Plus Jakarta Sans for headings, so a named root cause reads as
-# a headline rather than as large body copy.
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 headingFont = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
@@ -43,30 +42,28 @@ codeFontSize = "13px"
 headingFontSizes = ["34px", "24px", "19px", "16px", "14px", "13px"]
 headingFontWeights = [800, 700, 650, 600, 600, 600]
 
-# Semantic palette. Green supports, red contradicts, orange means the engine
-# refused to commit -- these carry meaning in a differential, so they are the
-# only saturated things on the page.
-greenColor = "#34D399"
-redColor = "#F87171"
-orangeColor = "#FBBF24"
+# Semantic palette, deliberately unchanged by the recolour. These are the only
+# saturated things on the page and each one means something specific.
+greenColor = "#34D399"   # evidence supports
+redColor = "#F87171"     # evidence contradicts
+orangeColor = "#FBBF24"  # the engine refused to commit
 yellowColor = "#FBBF24"
-blueColor = "#60A5FA"
+blueColor = "#60A5FA"    # informational
 violetColor = "#A78BFA"
-grayColor = "#94A3B8"
+grayColor = "#A8A29E"    # warm grey, to match the ground
 
-# The results table showed a light default grid against the dark page.
-dataframeBorderColor = "#334155"
-dataframeHeaderBackgroundColor = "#1E293B"
+dataframeBorderColor = "#44403C"
+dataframeHeaderBackgroundColor = "#292524"
 
 chartCategoricalColors = [
-    "#2DD4BF", "#60A5FA", "#A78BFA", "#34D399",
-    "#FBBF24", "#F87171", "#38BDF8", "#94A3B8",
+    "#D6C3A5", "#34D399", "#60A5FA", "#A78BFA",
+    "#FBBF24", "#F87171", "#A8A29E", "#A67C52",
 ]
 
 [theme.sidebar]
-backgroundColor = "#0F172A"
-secondaryBackgroundColor = "#1E293B"
-codeBackgroundColor = "#1E293B"
-textColor = "#F1F5F9"
-borderColor = "#334155"
-primaryColor = "#2DD4BF"
+backgroundColor = "#1C1917"
+secondaryBackgroundColor = "#292524"
+codeBackgroundColor = "#292524"
+textColor = "#FAFAF9"
+borderColor = "#44403C"
+primaryColor = "#A67C52"
