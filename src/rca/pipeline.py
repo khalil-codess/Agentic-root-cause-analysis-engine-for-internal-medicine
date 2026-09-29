@@ -110,7 +110,16 @@ def format_differential(d: RankedDifferential, *, show_trace: bool = False) -> s
     for i, h in enumerate(d.hypotheses, 1):
         conf = h.calibrated_confidence
         conf_str = f"{conf:.2f}" if conf is not None else "n/a"
-        status = "" if h.supporting else "   [considered and ruled out]"
+        # Three states, three labels. A cause that was argued against and a
+        # cause nothing could be said about are not the same finding, and
+        # calling both "ruled out" tells the reader something untrue about
+        # the second.
+        if h.supporting:
+            status = ""
+        elif h.contradicting:
+            status = "   [considered and ruled out]"
+        else:
+            status = "   [no grounded evidence either way]"
         lines.append(f"{i}. {h.cause}  (confidence {conf_str}, score {h.raw_score:.2f}){status}")
         if h.rationale:
             lines.append(f"   {h.rationale}")

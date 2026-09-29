@@ -129,3 +129,36 @@ def test_ungrounded_evidence_is_stripped_even_from_a_kept_cause():
 
     assert len(kept[0].supporting) == 1
     assert kept[0].supporting[0].source_passage_id == "p1"
+
+
+# --------------------------------------------------------------------------- #
+# The distinction must survive to the reader                                   #
+# --------------------------------------------------------------------------- #
+def test_the_rendered_differential_distinguishes_all_three_states():
+    """Keeping unsupported causes is only an improvement if the reader can tell
+    what they are. The renderer previously labelled anything without supporting
+    evidence "considered and ruled out" -- true of a refuted cause, false of one
+    nothing could be said about."""
+    from rca.pipeline import format_differential
+    from rca.schemas import RankedDifferential
+
+    grounded = _hypothesis("Grounded", supporting=[_evidence("supports", "p1")])
+    refuted = _hypothesis("Refuted", contradicting=[_evidence("contradicts", "p1")])
+    unsupported = _hypothesis("Unsupported")
+
+    text = format_differential(
+        RankedDifferential(
+            case_id="t1",
+            presentation="hyponatremia",
+            hypotheses=[grounded, refuted, unsupported],
+        )
+    )
+
+    lines = {h: next(l for l in text.splitlines() if h in l)
+             for h in ("Grounded", "Refuted", "Unsupported")}
+    assert "ruled out" not in lines["Grounded"]
+    assert "ruled out" in lines["Refuted"]
+    assert "ruled out" not in lines["Unsupported"], (
+        "a cause with no evidence either way was reported as ruled out"
+    )
+    assert "no grounded evidence either way" in lines["Unsupported"]
