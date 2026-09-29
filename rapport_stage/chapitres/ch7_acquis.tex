@@ -108,11 +108,18 @@ service externe.
 
 \section{Compétences non techniques}
 
-Le stage a imposé de \textbf{rapporter des résultats défavorables}. Le moteur ne
-devance ses baselines sur aucune métrique d'exactitude brute, et perd nettement en
-DDx recall sur un corpus sans biologie. Ces résultats figurent au chapitre~5 dans
-le corps du texte, avec leur mécanisme. Apprendre à écrire cela, plutôt qu'à le
-contourner, est probablement l'acquis le plus durable de ces huit semaines.
+Le stage a imposé de \textbf{rapporter des résultats défavorables} avec la même
+précision que les résultats favorables. Le moteur perd nettement en DDx recall
+sur le corpus sans biologie, et cède un cas à \texttt{single\_prompt} sur le
+top-1 de la campagne~2. Ces deux résultats figurent au chapitre~5 dans le corps
+du texte, avec leur mécanisme, et non en note.
+
+La précision compte autant que la franchise : écrire « le moteur ne devance ses
+baselines sur aucune métrique » aurait été aussi faux que de taire les écarts
+défavorables, puisqu'il devance \texttt{retrieval\_only} sur le top-1 dans les
+deux campagnes et devance les deux sur l'AURC et sur le risque quand il répond.
+Un rapport honnête n'est pas un rapport pessimiste : c'est un rapport exact dans
+les deux sens.
 
 Il a également fallu \textbf{arbitrer sous contrainte} : un modèle imposé
 inaccessible, un clinicien indisponible pour la curation, un quota journalier de

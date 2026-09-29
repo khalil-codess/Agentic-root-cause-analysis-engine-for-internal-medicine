@@ -56,10 +56,12 @@ la totalité des cas, quand la meilleure baseline en décline trois sur sept.
 
 \section*{Points faibles}
 
-Ils doivent être énoncés avec la même netteté. Le moteur \textbf{ne devance ses
-baselines sur aucune métrique d'exactitude brute}, et perd nettement en DDx recall
-sur un corpus dépourvu de biologie --- pour une raison que la conception prédit,
-ce qui l'explique sans l'excuser. Sa calibration est la moins bonne des trois.
+Ils doivent être énoncés avec la même netteté. Le moteur \textbf{ne devance
+\texttt{single\_prompt} sur aucune métrique d'exactitude brute} : il l'égale au
+plafond sur patients réels et lui cède un cas sur DDXPlus. Il \textbf{perd
+nettement en DDx recall} sur le corpus dépourvu de biologie --- pour une raison
+que la conception prédit, ce qui l'explique sans l'excuser. Sa calibration est la
+moins bonne des trois.
 
 Le modèle de raisonnement imposé n'a jamais été exécuté, faute de crédit d'API :
 tous les chiffres proviennent d'un modèle de substitution, ce que le code
