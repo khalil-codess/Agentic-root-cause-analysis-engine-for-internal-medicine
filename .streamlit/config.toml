@@ -1,61 +1,72 @@
 # Theme for the live consultation app.
 #
-# Configured with native theme tokens rather than injected CSS: they apply to
-# every element consistently, survive Streamlit upgrades, and do not depend on
-# internal class names that change between releases.
+# Adapted from Streamlit's bundled "financial-dashboard" config -- a deliberately
+# conservative dark palette built for reading numbers, which is what this screen
+# does. Native theme tokens throughout rather than injected CSS: they apply to
+# every element, survive upgrades, and do not depend on internal class names.
 #
-# The chrome is deliberately quiet. This screen shows a clinical differential
-# where colour carries meaning -- green supports, red contradicts, orange means
-# the engine refused to commit -- so saturation is spent on the content and not
-# on the furniture.
+# Three defects in the previous palette drove the change, all visible on screen:
+# input fields sat only a few percent off the page background and so had no
+# edges; labels were too dim against an already-dark ground; and the results
+# table showed the default light dataframe grid because nothing styled it.
 
 [theme]
-primaryColor = "#0D9488"                   # teal: actions, focus, progress
-linkColor = "#0D9488"
+base = "dark"
 
-# Inter for text, Plus Jakarta Sans for headings. Two families rather than one
-# so a result reads as a headline instead of as large body copy.
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-headingFont = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-headingFontWeights = [700, 700, 650, 600, 600, 600]
-codeFont = "monospace"
-
-baseRadius = "0.75rem"                     # soft, not pill-shaped
-buttonRadius = "0.625rem"
-showWidgetBorder = true                    # definition without dividers
-baseFontSize = 15
-
-# Semantic palette. These drive st.badge, :green-badge[...] and the status
-# elements, so supporting and contradicting evidence read identically wherever
-# they appear.
-greenColor = "#15803D"
-redColor = "#B91C1C"
-orangeColor = "#B45309"
-blueColor = "#1D4ED8"
-grayColor = "#64748B"
-
-[theme.light]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F6F8F9"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
-codeBackgroundColor = "#F6F8F9"
-
-[theme.dark]
-backgroundColor = "#0B1220"
-secondaryBackgroundColor = "#131C2B"
-textColor = "#E6EDF5"
-borderColor = "#22304A"
-codeBackgroundColor = "#131C2B"
-# Lifted for contrast against the dark ground -- the light-mode values read as
-# muddy on it, and the evidence weights are the thing that must stay legible.
+# Teal, not the template's blue. `blueColor` below is already spent on semantic
+# badges (the presenting problem, informational marks), and a blue primary would
+# make the accent and those badges indistinguishable.
 primaryColor = "#2DD4BF"
 linkColor = "#2DD4BF"
-greenColor = "#4ADE80"
+linkUnderline = false
+
+backgroundColor = "#0F172A"           # deep slate
+secondaryBackgroundColor = "#1E293B"  # fields and surfaces, clearly lifted off it
+codeBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+codeTextColor = "#CBD5E1"
+borderColor = "#334155"
+
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "8px"
+buttonRadius = "8px"
+
+# Inter for text, Plus Jakarta Sans for headings, so a named root cause reads as
+# a headline rather than as large body copy.
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 15
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["34px", "24px", "19px", "16px", "14px", "13px"]
+headingFontWeights = [800, 700, 650, 600, 600, 600]
+
+# Semantic palette. Green supports, red contradicts, orange means the engine
+# refused to commit -- these carry meaning in a differential, so they are the
+# only saturated things on the page.
+greenColor = "#34D399"
 redColor = "#F87171"
 orangeColor = "#FBBF24"
+yellowColor = "#FBBF24"
 blueColor = "#60A5FA"
+violetColor = "#A78BFA"
 grayColor = "#94A3B8"
 
+# The results table showed a light default grid against the dark page.
+dataframeBorderColor = "#334155"
+dataframeHeaderBackgroundColor = "#1E293B"
+
+chartCategoricalColors = [
+    "#2DD4BF", "#60A5FA", "#A78BFA", "#34D399",
+    "#FBBF24", "#F87171", "#38BDF8", "#94A3B8",
+]
+
 [theme.sidebar]
-showWidgetBorder = true
+backgroundColor = "#0F172A"
+secondaryBackgroundColor = "#1E293B"
+codeBackgroundColor = "#1E293B"
+textColor = "#F1F5F9"
+borderColor = "#334155"
+primaryColor = "#2DD4BF"
