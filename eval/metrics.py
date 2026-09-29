@@ -19,6 +19,7 @@ metric a reviewer can read line by line is worth more here than a vectorised one
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from math import comb, sqrt
 
 from rca.schemas import PatientCase, RankedDifferential
 
@@ -240,12 +241,78 @@ def abstention_quality(records: list[EvalRecord]) -> AbstentionQuality:
 # --------------------------------------------------------------------------- #
 # Report                                                                       #
 # --------------------------------------------------------------------------- #
+def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a proportion -- the honest width of an accuracy.
+
+    A bare "top-1 = 0.969" invites the reader to treat it as a settled fact. At
+    n=32 that figure carries a 95% interval of roughly [0.84, 0.99], which is a
+    different claim entirely. The normal approximation is not usable at these
+    sample sizes or near 1.0, hence Wilson rather than Wald.
+    """
+    if n == 0:
+        return (0.0, 0.0)
+    p = successes / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value on discordant pairs.
+
+    The correct instrument for "is runner A better than runner B", because both
+    runners answer the *same* cases: a paired test conditions on the cases both
+    got right or both got wrong, which are uninformative, and looks only at the
+    disagreements. Comparing two independent confidence intervals instead throws
+    that pairing away and is markedly less powerful.
+
+    Exact rather than chi-square: the discordant counts here are single digits,
+    where the asymptotic approximation is not trustworthy.
+    """
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(comb(n, i) for i in range(min(b, c) + 1)) / 2**n
+    return min(1.0, 2 * tail)
+
+
+def paired_top1_comparison(
+    a: list[EvalRecord], b: list[EvalRecord]
+) -> dict[str, float | int]:
+    """Compare two runners' top-1 accuracy on the cases they both answered.
+
+    Returns the discordant counts and the exact p-value. `b_wins` counts cases
+    the first runner got right and the second did not.
+    """
+    by_id_a = {r.case_id: r for r in a}
+    by_id_b = {r.case_id: r for r in b}
+    shared = sorted(set(by_id_a) & set(by_id_b))
+
+    a_only = sum(1 for cid in shared if by_id_a[cid].correct and not by_id_b[cid].correct)
+    b_only = sum(1 for cid in shared if by_id_b[cid].correct and not by_id_a[cid].correct)
+    return {
+        "n_paired": len(shared),
+        "a_only": a_only,
+        "b_only": b_only,
+        "p_value": mcnemar_exact(a_only, b_only),
+    }
+
+
 def summarise(records: list[EvalRecord], *, bins: int = 10) -> dict[str, float | int]:
     """Every headline metric in one dict, ready to serialise into a report."""
     gate = abstention_quality(records)
     return {
         "n_cases": len(records),
         "top_1_accuracy": top_k_accuracy(records, 1),
+        # Reported beside the point estimate, not on request: an accuracy quoted
+        # without its width reads as more settled than the sample supports.
+        "top_1_ci_low": wilson_interval(
+            round(top_k_accuracy(records, 1) * len(records)), len(records)
+        )[0],
+        "top_1_ci_high": wilson_interval(
+            round(top_k_accuracy(records, 1) * len(records)), len(records)
+        )[1],
         "top_3_accuracy": top_k_accuracy(records, 3),
         "top_5_accuracy": top_k_accuracy(records, 5),
         "ddx_recall": ddx_recall(records),

@@ -27,7 +27,7 @@ import random
 import sys
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -35,7 +35,12 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO))
 
 from config.settings import settings  # noqa: E402
-from eval.metrics import EvalRecord, format_report, summarise  # noqa: E402
+from eval.metrics import (  # noqa: E402
+    EvalRecord,
+    format_report,
+    paired_top1_comparison,
+    summarise,
+)
 from rca.calibration.abstain import Thresholds, apply, fit_margin_threshold  # noqa: E402
 from rca.calibration.conformal import CalibrationRecord, ConformalCalibrator  # noqa: E402
 from rca.llm.client import model_signature  # noqa: E402
@@ -66,11 +71,24 @@ class Split:
 
 @dataclass
 class RunnerReport:
-    """One runner's results on the test split."""
+    """One runner's results on the test split.
+
+    `test_records` and `calibration_records` are kept, not just the summary that
+    is derived from them. A run that stores only aggregates cannot be asked a
+    question it was not asked at the time -- re-tuning a temperature, a paired
+    significance test between runners, an error breakdown -- without executing
+    every case again. On a metered API that turns a five-minute offline analysis
+    into a day of waiting for quota, which is exactly what happened here.
+
+    Tuning must read `calibration_records`; `test_records` are for reporting.
+    Fitting anything on the test half is the leak this harness exists to prevent.
+    """
 
     name: str
     summary: dict[str, float | int] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
+    test_records: list[dict] = field(default_factory=list)
+    calibration_records: list[dict] = field(default_factory=list)
 
 
 def duplicate_groups(cases: Sequence[PatientCase], threshold: float) -> list[list[PatientCase]]:
@@ -283,6 +301,7 @@ def evaluate(
 
     reports: list[RunnerReport] = []
     gate_info: dict[str, dict] = {}
+    records_by_runner: dict[str, list] = {}
 
     for name, runner in runners.items():
         print(f"\n[{name}] calibration split ({len(split.calibration)} cases)", flush=True)
@@ -312,8 +331,11 @@ def evaluate(
                 name=name,
                 summary=summarise(test_records) if test_records else {},
                 failures=calibration_failures + test_failures,
+                test_records=[asdict(r) for r in test_records],
+                calibration_records=[asdict(r) for r in calibration_records],
             )
         )
+        records_by_runner[name] = test_records
 
     # The consultation protocol runs on the engine only. The baselines have no
     # abstention-driven question loop to exercise, so running them here would
@@ -348,8 +370,36 @@ def evaluate(
         },
         "split": split.manifest,
         "gate": gate_info,
-        "runners": {r.name: {"summary": r.summary, "failures": r.failures} for r in reports},
+        "runners": {
+            r.name: {
+                "summary": r.summary,
+                "failures": r.failures,
+                "test_records": r.test_records,
+                "calibration_records": r.calibration_records,
+            }
+            for r in reports
+        },
         "sequential": consultation_summary,
+        # A point estimate on 32 cases is not a verdict. The paired test is
+        # reported beside the accuracies so a reader cannot take a higher
+        # number as a demonstrated difference without seeing its p-value.
+        "comparisons": paired_comparisons(records_by_runner),
+    }
+
+
+def paired_comparisons(records_by_runner: dict[str, list]) -> dict[str, dict]:
+    """Every baseline compared against the engine on the cases they both answered.
+
+    Only pairs involving `rca` are computed: baseline-versus-baseline is not a
+    question this project asks, and reporting every pair would invite reading
+    whichever one happens to look best.
+    """
+    if "rca" not in records_by_runner:
+        return {}
+    return {
+        f"rca_vs_{name}": paired_top1_comparison(records_by_runner["rca"], records)
+        for name, records in records_by_runner.items()
+        if name != "rca"
     }
 
 
