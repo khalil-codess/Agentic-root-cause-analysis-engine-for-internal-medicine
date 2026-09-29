@@ -138,7 +138,13 @@ def test_the_result_leads_with_the_cause_and_its_figures(monkeypatch):
     assert at.session_state["phase"] == "result"
     assert "Iron-deficiency anaemia" in [t.value for t in at.title]
 
-    figures = {m.label: m.value for m in at.metric}
+    # First occurrence wins: "Confidence" is rendered again in each cause's rail,
+    # and a plain dict comprehension would silently read the last cause's number
+    # instead of the headline one.
+    figures: dict[str, str] = {}
+    for metric in at.metric:
+        figures.setdefault(metric.label, metric.value)
+
     assert figures["Confidence"] == "41%"
     assert figures["Causes weighed"] == "2"
     assert figures["Citations"] == "2", "evidence across all hypotheses should be counted"

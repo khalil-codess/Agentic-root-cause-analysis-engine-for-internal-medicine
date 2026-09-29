@@ -227,28 +227,50 @@ def render_citation(citation: str | None) -> str:
     return citation
 
 
+def render_evidence_block(title: str, icon: str, colour: str, items: list) -> None:
+    """One side of the argument, headed by how much of it there is.
+
+    Supporting and contradicting evidence used to run together as one list
+    distinguished only by the sign on each badge, which made "three citations
+    for, one against" something the reader had to work out by counting.
+    """
+    if not items:
+        return
+    st.markdown(f"**{title}** &nbsp; :{colour}-badge[{len(items)}]")
+    for evidence in items:
+        sign = "+" if colour == "green" else "-"
+        st.markdown(f":{colour}-badge[{sign}{evidence.weight:.2f}] {evidence.text}")
+        st.caption(render_citation(evidence.citation))
+
+
 def render_cause(rank: int, hypothesis) -> None:
     confidence = hypothesis.calibrated_confidence or 0.0
     ruled_out = not hypothesis.supporting and hypothesis.contradicting
 
     with st.container(border=True):
-        head = st.container(horizontal=True, vertical_alignment="center")
-        head.markdown(f"#### {rank}. {hypothesis.cause}")
-        if ruled_out:
-            head.badge("ruled out", icon=":material/do_not_disturb_on:", color="gray")
-        else:
-            head.badge(f"{confidence:.0%}", icon=":material/percent:", color="blue")
+        # Asymmetric: the argument gets the room, the number gets a narrow rail.
+        # Equal columns gave a two-digit percentage the same width as a
+        # paragraph of clinical reasoning.
+        body, rail = st.columns([5, 2], gap="medium", vertical_alignment="top")
 
-        st.progress(min(max(confidence, 0.0), 1.0))
+        body.markdown(f"#### {rank}. {hypothesis.cause}")
         if hypothesis.rationale:
-            st.caption(hypothesis.rationale)
+            body.caption(hypothesis.rationale)
 
-        for evidence in hypothesis.supporting:
-            st.markdown(f":green-badge[+{evidence.weight:.2f}] {evidence.text}")
-            st.caption(render_citation(evidence.citation))
-        for evidence in hypothesis.contradicting:
-            st.markdown(f":red-badge[-{evidence.weight:.2f}] {evidence.text}")
-            st.caption(render_citation(evidence.citation))
+        if ruled_out:
+            rail.badge("Ruled out", icon=":material/do_not_disturb_on:",
+                       color="gray", width="stretch")
+        else:
+            rail.metric("Confidence", f"{confidence:.0%}")
+        rail.progress(min(max(confidence, 0.0), 1.0))
+        rail.caption(f"evidence score {hypothesis.raw_score:.2f}")
+
+        st.space("small")
+        render_evidence_block("Supports", ":material/add:", "green", hypothesis.supporting)
+        if hypothesis.supporting and hypothesis.contradicting:
+            st.space("small")
+        render_evidence_block("Contradicts", ":material/remove:", "red",
+                              hypothesis.contradicting)
 
 
 def render_transcript() -> None:
@@ -455,8 +477,15 @@ def result() -> None:
 
     if differential is not None and differential.hypotheses:
         st.subheader("Why", icon=":material/account_tree:")
+        st.caption(
+            "Every claim below points at a passage that was actually retrieved. "
+            "A cause the engine could not ground was dropped; a cause it argued "
+            "against is kept and marked, so you can see what was considered."
+        )
+        st.space("small")
         for rank, hypothesis in enumerate(differential.hypotheses, 1):
             render_cause(rank, hypothesis)
+            st.space("small")
         render_reasoning(differential, st.session_state["seconds"])
 
     with st.expander("The case as the engine finally saw it", icon=":material/description:"):
