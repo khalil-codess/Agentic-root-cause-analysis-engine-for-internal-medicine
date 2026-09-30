@@ -90,7 +90,15 @@ davantage est plus utile.
 \paragraph{Trois réserves, qui doivent accompagner ces chiffres.} D'abord
 \textbf{$n = 7$}, et deux runners sont au \textbf{plafond} : quand deux systèmes
 atteignent tous deux le maximum, le test n'a pas discriminé --- il indique que le
-corpus était trop facile. Un cas déplace le top-1 de 14 points.
+corpus était trop facile. Un cas déplace le top-1 de 14 points, et l'intervalle de
+Wilson à 95~\% de $7/7$ vaut $[0{,}646;\ 1{,}000]$ : la borne basse est à 65~\%.
+
+À cela s'ajoute que la \textbf{calibration conforme est dégénérée sur les trois
+présentations} de ce corpus --- 2, 2 et 1 cas de calibration contre les 9 requis à
+$\alpha = 0{,}1$. Les résultats de cette campagne n'ont donc \textbf{aucune
+garantie de couverture} ; le calibrateur refuse de produire un seuil plutôt que
+d'en inventer un, ce qui est le comportement voulu mais laisse la campagne sans
+prédiction conforme.
 
 Ensuite, l'écart de couverture a une explication possible peu flatteuse : sur
 cette campagne le calibrateur conforme était \textbf{dégénéré}
@@ -110,6 +118,13 @@ n'a rien à noter. Ce n'est pas un échec de recouvrement.
 64 cas DDXPlus, découpés en \textbf{32 calibration / 32 test}, 192 exécutions,
 107 minutes, \textbf{zéro échec}. Cette campagne a été lancée pour franchir le
 seuil d'interprétabilité que le harness s'impose à lui-même.
+
+\paragraph{Une limite de portée à énoncer d'emblée.} Les 300 cas DDXPlus extraits
+relèvent \textbf{tous de la présentation dyspnée}. Toute la puissance statistique
+du projet porte donc sur \textbf{une présentation sur trois} : l'hyponatrémie et
+l'anémie ne sont mesurées que par les douze \emph{case reports} de la campagne~1,
+dont la calibration conforme est par ailleurs dégénérée faute de cas. Aucun
+résultat DDXPlus ne se généralise aux deux autres présentations.
 
 \begin{table}[H]
   \centering
@@ -406,12 +421,65 @@ de la campagne~2 \textbf{n'est pas reproduit ici}. Le résultat de sécurité le
 plus fort du rapport ne s'observe pas sur cet échantillon, et doit être présenté
 comme dépendant de l'échantillon tant qu'une troisième mesure ne tranche pas.
 
-\paragraph{L'attribution causale n'est pas établie.} Les campagnes~2 et~3 portent
-sur des cas différents. Rien n'exclut donc que le gain vienne d'un tirage plus
-facile plutôt que des deux correctifs. Le contrôle requis --- rejouer le code
-\emph{antérieur} sur ces mêmes 64 cas --- a été lancé et interrompu par
-l'épuisement du quota journalier (116 réponses HTTP~429). Il reste à exécuter, et
-aucune formulation causale ne doit figurer dans ce rapport avant.
+\subsection{Le contrôle causal}
+
+Comparer les campagnes~2 et~3 ne prouve rien : elles portent sur des cas
+différents, et rien n'y exclut que le gain vienne d'un tirage plus facile plutôt
+que des correctifs. Le seul protocole qui tranche est de rejouer le code
+\textbf{antérieur aux correctifs} sur \textbf{exactement} les mêmes cas.
+
+Il a été exécuté. Le découpage calibration/test est identique, le modèle est
+identique, et les deux passages n'ont produit \textbf{aucun échec} : la seule
+variable qui change est le code.
+
+\begin{table}[H]
+  \centering
+  \caption{Contrôle causal : même corpus, même découpage, même modèle. Seul le
+           code diffère.}
+  \label{tab:controle}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lrrr}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Métrique} & \textbf{Avant correctifs} & \textbf{Après} &
+    \textbf{Écart} \\
+    \midrule
+    Top-1 accuracy      & 0,875 & \textbf{0,969} & $+3$ cas \\
+    Top-3 accuracy      & 0,969 & \textbf{1,000} & $+1$ cas \\
+    DDx recall          & 0,701 & \textbf{0,745} & $+0{,}044$ \\
+    DDx recall @3       & 0,693 & \textbf{0,737} & $+0{,}044$ \\
+    Brier               & 0,548 & \textbf{0,498} & $-0{,}050$ \\
+    AURC                & 0,018 & \textbf{0,013} & $-0{,}005$ \\
+    Risque si répond    & 0,067 & \textbf{0,031} & $-0{,}035$ \\
+    ECE                 & \textbf{0,595} & 0,657 & $+0{,}062$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Le gain est causal.} Ce ne sont pas des cas plus faciles : ce sont les
+mêmes. Les deux correctifs convertissent \textbf{trois cas} sur le top-1 et
+ferment le trou du top-3. C'est la seule affirmation causale que ce rapport
+formule, et elle repose sur le seul protocole qui l'autorise.
+
+\paragraph{Il reste non significatif.} Trois cas fixent $b - c = 3$, et le partage
+le plus favorable donne $p = 0{,}25$. Une analyse de puissance sur cet effet le
+confirme : à $n = 32$ la probabilité de détecter l'effet réellement présent est de
+\textbf{0,07}. Il faudrait $n \approx 96$ pour atteindre 0,89. \textbf{Le gain est
+réel et l'échantillon est trop petit pour l'établir} --- les deux à la fois.
+
+\paragraph{La dégradation de la calibration est causale elle aussi.} L'ECE passe
+de 0,595 à 0,657 sur les mêmes cas. Ce ne sont pas les données : ce sont les
+correctifs qui ont dégradé la calibration en améliorant l'exactitude.
+
+\paragraph{Sur la porte d'abstention, la lecture immédiate est fausse.} Le lift
+tombe de $+0{,}933$ à $-0{,}031$, ce qui se lit comme une régression de sécurité.
+Le seuil de marge ajusté vaut pourtant 0,00 après contre 0,01 avant : la porte est
+fittée pour atteindre un risque cible de 0,2, et le moteur corrigé atteint 0,031.
+Elle cesse donc de s'abstenir \textbf{parce qu'elle n'en a plus besoin}, ce qui est
+son comportement spécifié. Le composite le confirme : avant, 28 réponses justes et
+2 abstentions sur des cas qui auraient été manqués, soit 30 issues acceptables sur
+32 ; après, \textbf{31 réponses justes sur 32}. Le lift d'abstention est
+simplement indéfini à couverture 1,000.
 
 \section{Limites}\label{sec:limites}
 

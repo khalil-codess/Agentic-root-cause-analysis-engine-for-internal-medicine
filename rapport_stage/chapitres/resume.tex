@@ -27,8 +27,10 @@ conception, puis soixante-quatre cas \textbf{jamais vus} mesurant le moteur
 corrigé.
 
 Les résultats sont contrastés et rapportés comme tels. Sur données réelles le
-moteur atteint 100~\% de top-1 en répondant à tous les cas, là où la meilleure
-baseline en décline trois sur sept. Sur l'échantillon tenu à l'écart, il obtient
+moteur obtient sept diagnostics corrects sur sept en répondant à tous les cas, là
+où la meilleure baseline en décline trois sur sept --- un résultat au plafond dont
+l'intervalle de confiance à 95~\% descend néanmoins à 0,646, l'échantillon étant
+trop petit pour discriminer. Sur l'échantillon tenu à l'écart, il obtient
 le meilleur top-1 des trois, un top-3 de 1,000, et un risque quand il répond cinq
 à sept fois plus bas que celui des baselines --- mais à trente-deux cas cette
 avance de top-1 \textbf{n'est pas statistiquement établie}, et sa calibration

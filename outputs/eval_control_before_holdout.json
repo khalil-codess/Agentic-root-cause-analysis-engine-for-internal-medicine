@@ -1,0 +1,119 @@
+{
+  "seed": 42,
+  "alpha": 0.1,
+  "target_risk": 0.2,
+  "n_cases": 64,
+  "duplicate_threshold": 0.85,
+  "model": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "is_mandated": false
+  },
+  "split": {
+    "calibration": [
+      "ddxplus_validate_686",
+      "ddxplus_validate_3549",
+      "ddxplus_validate_893",
+      "ddxplus_validate_2070",
+      "ddxplus_validate_307",
+      "ddxplus_validate_3379",
+      "ddxplus_validate_904",
+      "ddxplus_validate_978",
+      "ddxplus_validate_54",
+      "ddxplus_validate_328",
+      "ddxplus_validate_186",
+      "ddxplus_validate_782",
+      "ddxplus_validate_523",
+      "ddxplus_validate_586",
+      "ddxplus_validate_513",
+      "ddxplus_validate_672",
+      "ddxplus_validate_1596",
+      "ddxplus_validate_3493",
+      "ddxplus_validate_84",
+      "ddxplus_validate_1598",
+      "ddxplus_validate_5",
+      "ddxplus_validate_2046",
+      "ddxplus_validate_636",
+      "ddxplus_validate_353",
+      "ddxplus_validate_990",
+      "ddxplus_validate_37",
+      "ddxplus_validate_1519",
+      "ddxplus_validate_2939",
+      "ddxplus_validate_3274",
+      "ddxplus_validate_3543",
+      "ddxplus_validate_601",
+      "ddxplus_validate_744"
+    ],
+    "test": [
+      "ddxplus_validate_844",
+      "ddxplus_validate_408",
+      "ddxplus_validate_846",
+      "ddxplus_validate_3204",
+      "ddxplus_validate_491",
+      "ddxplus_validate_614",
+      "ddxplus_validate_457",
+      "ddxplus_validate_2318",
+      "ddxplus_validate_563",
+      "ddxplus_validate_582",
+      "ddxplus_validate_67",
+      "ddxplus_validate_528",
+      "ddxplus_validate_89",
+      "ddxplus_validate_244",
+      "ddxplus_validate_745",
+      "ddxplus_validate_937",
+      "ddxplus_validate_1572",
+      "ddxplus_validate_482",
+      "ddxplus_validate_607",
+      "ddxplus_validate_1609",
+      "ddxplus_validate_544",
+      "ddxplus_validate_675",
+      "ddxplus_validate_1710",
+      "ddxplus_validate_917",
+      "ddxplus_validate_1859",
+      "ddxplus_validate_288",
+      "ddxplus_validate_294",
+      "ddxplus_validate_319",
+      "ddxplus_validate_8",
+      "ddxplus_validate_1550",
+      "ddxplus_validate_1726",
+      "ddxplus_validate_660"
+    ]
+  },
+  "gate": {
+    "rca": {
+      "margin": 0.01,
+      "alpha": 0.1,
+      "qhat": {
+        "dyspnea": 0.8795906080674293
+      },
+      "degenerate_presentations": [],
+      "n_calibration": {
+        "dyspnea": 32
+      }
+    }
+  },
+  "runners": {
+    "rca": {
+      "summary": {
+        "n_cases": 32,
+        "top_1_accuracy": 0.875,
+        "top_3_accuracy": 0.96875,
+        "top_5_accuracy": 0.96875,
+        "ddx_recall": 0.7005208333333333,
+        "ddx_recall_at_3": 0.6927083333333333,
+        "ece": 0.5946059817123833,
+        "brier": 0.5483101915102244,
+        "aurc": 0.018068356374807987,
+        "coverage": 0.9375,
+        "risk_committed": 0.06666666666666667,
+        "risk_abstained": 1.0,
+        "abstention_lift": 0.9333333333333333
+      },
+      "failures": []
+    }
+  },
+  "sequential": {
+    "n": 0,
+    "skipped": true
+  }
+}
