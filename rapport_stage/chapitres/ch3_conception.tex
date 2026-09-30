@@ -67,7 +67,8 @@ un point décisif, le modèle imposé n'ayant finalement jamais pu être exécut
     \midrule
     hypothesis\_generation & Propose les causes candidates dans la liste fermée du périmètre \\
     evidence\_retrieval & Interroge la base \textbf{par cause}, et non par requête partagée \\
-    evidence\_weighting & Classe support/contradiction, pondère, élague les causes non ancrées \\
+    evidence\_weighting & Classe support/contradiction, pondère, et affecte à chaque
+      cause un des trois états du §\ref{sec:trois-etats} \\
     refinement & Boucle bornée relançant une récupération ciblée \\
     ranking & Ordonne le différentiel selon le score combiné \\
     calibration & Prédiction conforme et mélange de la confiance verbalisée \\
@@ -82,15 +83,37 @@ Les décisions ci-dessous ont toutes été prises \emph{après} qu'une exécutio
 réelle a montré que l'alternative évidente échouait --- c'est ce qui les rend
 transmissibles.
 
-\subsection{Une cause réfutée reste dans le différentiel}
+\subsection{Trois états, dont aucun n'est silencieux}\label{sec:trois-etats}
 
-La règle d'élagage ne supprime qu'une cause \textbf{sans aucune preuve ancrée}.
-Une cause ne portant que des preuves contradictoires est conservée, score nul, en
-bas de liste.
+C'est la décision la plus structurante du moteur. Le garde d'ancrage classe chaque
+cause dans exactement \textbf{un état sur trois}, et \textbf{chacun des trois est
+affiché} :
 
-\emph{Motif :} l'énoncé « on a envisagé telle cause, et voici pourquoi on
-l'écarte » est un livrable de premier ordre. Une cause silencieusement supprimée
-est indiscernable d'une cause jamais envisagée.
+\begin{itemize}
+  \item \textbf{étayée} --- elle porte au moins une preuve supportante traçable
+        jusqu'à un passage réellement récupéré ;
+  \item \textbf{réfutée} --- elle ne porte que des preuves contradictoires. Elle
+        est conservée, score nul, en bas de liste, \emph{avec la raison de son
+        rejet} ;
+  \item \textbf{sans preuve ancrable} --- rien de traçable n'a pu être dit à son
+        sujet, ni pour ni contre. Elle est conservée, score nul, et tracée sous un
+        libellé \emph{distinct} de celui d'une cause réfutée.
+\end{itemize}
+
+\emph{Motif :} « on a envisagé telle cause, et voici pourquoi on l'écarte » est un
+livrable de premier ordre pour un clinicien. Et les deux derniers états ne
+disent pas la même chose --- l'une a été argumentée contre, l'autre n'a pas pu
+être argumentée du tout. Un lecteur incapable de les distinguer apprend quelque
+chose de faux de la sortie.
+
+\emph{Ce que l'alternative coûtait :} le troisième état était initialement
+\textbf{supprimé}, et c'était le seul des trois que le lecteur ne voyait jamais.
+Sur un corpus que la base de connaissances ne peut pas documenter, cela retirait
+parfois la cause correcte du différentiel --- mesurable comme un top-3 de 0,906 là
+où une génération libre atteignait 1,000. Une cause que le moteur ne mentionne pas
+est indiscernable d'une cause qu'il n'a jamais envisagée. La suppression reste
+accessible derrière un drapeau, afin que l'ablation soit \emph{mesurable} plutôt
+qu'affirmée.
 
 \subsection{Somme saturante plutôt que noisy-OR}
 
@@ -137,6 +160,53 @@ délibérément, le score dérivé étant traçable jusqu'aux passages cités al
 l'élicitée ne l'est pas. \textbf{Garde-fou :} une cause dépourvue de preuve
 supportante ancrée ne peut pas être remontée par la confiance élicitée, ce qui
 réintroduirait exactement la croyance non ancrée que le moteur combat.
+
+\subsection{Les antécédents atteignent l'ontologie, et la négation est lue}
+
+Le même raisonnement que pour les médicaments s'applique aux antécédents, aux
+comorbidités et au texte de l'histoire --- et l'enjeu y est d'un autre ordre. Sur
+un corpus dépourvu de biologie, la mesure est sans appel : \textbf{aucun}
+\emph{finding} n'était dérivable. Sur les 35 \emph{findings} que l'ontologie relie
+à une cause de dyspnée, 4 seulement étaient atteignables, et tous les quatre sont
+des valeurs biologiques. Le raisonnement causal du moteur --- ce qui le distingue
+d'une récupération simple --- était donc \textbf{inerte} sur ce corpus.
+
+Dix-neuf correspondances relient désormais le vocabulaire de l'histoire aux
+\emph{findings} de l'ontologie. Elles sont choisies pour la \textbf{précision
+plutôt que pour la couverture}, et le critère est explicite : un \emph{finding}
+faux injecte une arête pondérée par le clinicien qui n'a jamais été méritée, ce
+qui est plus grave qu'un \emph{finding} absent. « Une toux » ne déclenche donc pas
+\texttt{productive\_cough} ; « expectorations abondantes » le déclenche.
+
+\paragraph{La négation est lue, parce qu'il a fallu la lire.} Une première version
+faisait de la correspondance de sous-chaînes. Sur le cas de référence
+d'hyponatrémie, la phrase « \emph{clinically euvolaemic: no oedema} » produisait
+le \emph{finding} \texttt{oedema} --- que l'ontologie relie au SIADH comme
+\textbf{contradicting} à 0,6. Le moteur aurait argumenté \emph{contre} le bon
+diagnostic en s'appuyant sur une phrase qui affirme l'inverse, et \textbf{aucune
+erreur n'était levée}.
+
+La portée de chaque marqueur de négation est donc bornée à sa proposition, dans
+l'esprit de NegEx. Le bornage compte dans les deux sens : trop large, « no oedema,
+normal skin turgor » nierait aussi le pli cutané ; trop étroit, « no vomiting, no
+diarrhoea » ne nierait que le premier terme.
+
+\subsection{L'ensemble de causes est fermé, et c'est un choix}
+
+Le moteur ne propose que des causes \textbf{déclarées par l'ontologie} pour la
+présentation traitée --- six pour la dyspnée, cinq pour l'hyponatrémie, six pour
+l'anémie. Il ne peut pas en inventer une septième, même plausible.
+
+\emph{Motif :} une cause hors ontologie n'a ni arête pondérée par le clinicien, ni
+passage indexé dans la base, donc ni preuve ancrable ni force de liaison. La
+proposer reviendrait à rendre une croyance non ancrée --- exactement ce que
+l'architecture existe pour empêcher.
+
+\emph{Le prix est explicite et mesuré :} toute métrique de recouvrement non bornée
+favorise mécaniquement une génération libre, qui peut allonger sa liste sans
+contrainte. L'écart se resserre dès qu'on compare à rang fixé. C'est une borne
+assumée de conception, et l'étendre consiste à enrichir l'ontologie, non à
+modifier l'architecture.
 
 \subsection{Les médicaments atteignent l'ontologie}
 

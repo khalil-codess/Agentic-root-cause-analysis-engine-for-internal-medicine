@@ -122,8 +122,9 @@ cette campagne le calibrateur conforme était \textbf{dégénéré}
 ($\hat{q}$ nul sur les trois présentations, la calibration ne comptant que 2, 2 et
 1 cas contre un minimum de 9), de sorte que la règle d'abstention s'est rabattue
 sur la taille de l'ensemble de prédiction. Les différentiels plus courts du
-moteur, qui élague les causes non ancrées, ont pu passer ce test pour des raisons
-structurelles plutôt que par meilleur jugement. \textbf{C'est une hypothèse
+moteur --- qui, \emph{dans sa version d'alors}, supprimait les causes sans preuve
+ancrable --- ont pu passer ce test pour des raisons structurelles plutôt que par
+meilleur jugement. \textbf{C'est une hypothèse
 d'architecture, pas un résultat mesuré.}
 
 Enfin, le \emph{DDx recall} vaut 0,000 pour les trois runners : les
@@ -254,11 +255,12 @@ différence d'un cas.
 
 \paragraph{DDx recall : ce que l'ancrage coûte, et pourquoi.} 0,668
 contre 0,964 --- 0,3 d'écart, soit une dizaine de cas, bien trop pour du
-bruit. Le mécanisme est la conception elle-même : le moteur
-\textbf{élague les causes sans preuve ancrée} (§\ref{sec:decisions}), or DDXPlus
-ne contient \textbf{aucune valeur biologique} et la base de connaissances
-s'indexe précisément sur des seuils biologiques. Le moteur rend donc des
-différentiels plus courts.
+bruit. Le mécanisme est la conception elle-même. \emph{Dans la version évaluée ici}, le
+moteur \textbf{supprimait} toute cause sans preuve ancrable --- comportement
+révisé depuis, et c'est précisément ce diagnostic qui a conduit aux trois états
+du §\ref{sec:trois-etats}. Or DDXPlus ne contient \textbf{aucune valeur
+biologique} et la base de connaissances s'indexe précisément sur des seuils
+biologiques : le moteur rendait donc des différentiels plus courts.
 
 Autrement dit : \textbf{l'ancrage se comporte comme spécifié, sur un corpus
 incapable de l'alimenter}. Ce n'est pas un contre-argument à la conception, mais
