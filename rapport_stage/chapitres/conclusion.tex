@@ -177,38 +177,4 @@ cliniques non validées, au même titre que les seuils contextuels.
 mesure ce que l'évaluation statique ne peut pas atteindre : si le moteur sait
 \textbf{quoi demander}, et s'il sait \textbf{s'arrêter}.
 
-\section*{Ce que je retiens}
-
-Ce stage m'a fait construire un système dont la contrainte centrale est
-\emph{épistémique} plutôt que technique. Un moteur de diagnostic n'a pas de
-difficulté à produire une liste de causes : n'importe quel modèle de langage le
-fait en une requête. Ce qui est difficile, et ce qui fait la différence entre un
-prototype et un outil, c'est de rendre chaque affirmation \textbf{attribuable} ---
-à un passage, à une arête d'ontologie, à un intervalle de confiance.
-
-C'est ce déplacement que je retiens en premier. Concevoir ce moteur a consisté
-moins à choisir des modèles qu'à décider, pour chaque sortie, \emph{ce qui
-autorise à l'afficher}. La règle des trois états en est l'aboutissement : une
-cause étayée, une cause réfutée et une cause sur laquelle rien n'a pu être établi
-sont trois informations différentes pour un clinicien, et les confondre n'est pas
-une approximation --- c'est une erreur.
-
-J'en retiens ensuite que \textbf{l'instrument de mesure fait partie du système}.
-Un moteur qui produit un chiffre sans sa largeur, ou une comparaison sans son test
-de significativité, délègue au lecteur une décision qui revient au concepteur.
-C'est pourquoi les intervalles de Wilson et le test exact de McNemar ont été
-intégrés au harness plutôt que calculés à part : la question « cet écart
-signifie-t-il quelque chose ? » ne doit pas dépendre de qui rédige le rapport.
-
-J'en retiens enfin une méthode, la plus transposable des trois : \textbf{vérifier
-par exécution plutôt que par relecture}, et éprouver chaque garantie annoncée en
-cassant délibérément le code qui la porte. Une suite de tests verte ne démontre
-rien si elle ne peut pas échouer. Les défauts recensés au
-tableau~\ref{tab:defauts} n'ont pas été trouvés en relisant le code : aucun ne
-levait d'erreur, et chacun aurait produit un résultat plausible.
-
-Sur un sujet où la sortie du système est destinée à un médecin, cette exigence
-n'est pas un supplément de rigueur : c'est la condition pour que le travail serve
-à quelque chose. C'est ce que je retiens de plus durable de ces huit semaines.
-
 \newpage
