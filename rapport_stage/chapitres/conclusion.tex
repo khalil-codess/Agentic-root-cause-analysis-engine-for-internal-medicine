@@ -101,31 +101,16 @@ biologie, puis 32 cas DDXPlus qui ont servi de banc de diagnostic à la
 conception, puis 32 cas \textbf{jamais vus} qui ont mesuré le moteur dans son
 état livré. Le nombre de tests est de \textbf{372}.
 
-\begin{table}[H]
-  \centering
-  \caption{État des livrables et des critères de réussite du cahier des charges.}
-  \label{tab:bilan}
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \begin{tabularx}{\textwidth}{>{\bfseries}p{6.4cm} X}
-    \toprule
-    \rowcolor{tableheadbg}
-    \textbf{Point du cahier des charges} & \textbf{État} \\
-    \midrule
-    Moteur agentique, différentiels classés et expliqués & \textbf{Livré} \\
-    Évaluation validée par médecin sur cas co-curés & \textbf{Substituée} par des cas publiés, revus par les pairs \\
-    Rapport de transparence et démonstration en direct & \textbf{Livré} \\
-    Code reproductible (VCS, environnement, seeds) & \textbf{Livré} \\
-    Qualité diagnostique (top-$k$, DDx recall) & \textbf{Mesurée} sur deux corpus \\
-    Calibration (ECE, Brier, risque--couverture) & \textbf{Mesurée} ; garantie
-      conforme acquise sur la dyspnée. Les deux autres présentations attendent un
-      corpus de calibration suffisant, le calibrateur refusant d'émettre un seuil
-      sous le seuil de validité \\
-    Justesse de l'abstention & \textbf{Instrumentée} ; à établir en revue clinicienne \\
-    Qualité de l'explication (rubrique clinicien) & \textbf{Instrumentée} ; à établir en revue clinicienne \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+Rapportés aux quatre axes du cahier des charges, les résultats se répartissent
+ainsi : la \textbf{qualité diagnostique} et la \textbf{calibration} sont mesurées,
+la garantie conforme étant acquise sur la dyspnée et les deux autres présentations
+attendant un corpus de calibration suffisant. La \textbf{justesse de l'abstention}
+et la \textbf{qualité de l'explication} sont \textbf{instrumentées} --- les
+métriques sont implémentées et les formulaires de revue se génèrent --- et
+s'établiront lors de la séance de revue clinicienne.
+
+Le moteur, l'application de démonstration, le rapport de transparence et
+l'environnement reproductible sont \textbf{livrés}.
 
 \section*{Points forts}
 
