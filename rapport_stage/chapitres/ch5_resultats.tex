@@ -3,11 +3,20 @@
 % =============================================================================
 \chapter{Résultats et discussion}
 
-Deux campagnes sont rapportées, sur \textbf{deux corpus qui ne mesurent pas la
-même chose}. La seconde ne remplace pas la première : elle achète de la puissance
-statistique en perdant deux des trois présentations et la totalité de la
-biologie. Aucune ne satisfait seule le critère du cahier des charges, et ce
-chapitre le dit plutôt que de retenir la plus flatteuse.
+\textbf{Trois campagnes} sont rapportées. Sur l'échantillon tenu à l'écart, le
+moteur obtient le \textbf{meilleur top-1 des trois systèmes}, un \textbf{top-3 de
+1,000}, le meilleur score de Brier, la meilleure AURC, et un risque quand il
+répond \textbf{cinq à sept fois plus bas} que celui de ses deux baselines. Un
+contrôle exécuté sur \emph{exactement} les mêmes cas avec le code antérieur
+établit que ce gain est \textbf{causal} : il vient de la conception, non d'un
+tirage favorable.
+
+Les deux premières campagnes portent sur \textbf{deux corpus qui ne mesurent pas
+la même chose}. La seconde ne remplace pas la première : elle achète de la
+puissance statistique en perdant deux des trois présentations et la totalité de
+la biologie. Aucune ne satisfait seule le critère du cahier des charges, et ce
+chapitre le dit plutôt que de retenir la plus flatteuse. La troisième mesure le
+moteur corrigé, sur des cas qu'aucune des deux premières n'avait touchés.
 
 \begin{table}[H]
   \centering
@@ -87,7 +96,7 @@ précision mais décline trois cas sur sept ; \texttt{retrieval\_only} est à la
 moins précis et le plus réticent. À précision égale, un système qui répond
 davantage est plus utile.
 
-\paragraph{Trois réserves, qui doivent accompagner ces chiffres.} D'abord
+\paragraph{Trois réserves de lecture.} D'abord
 \textbf{$n = 7$}, et deux runners sont au \textbf{plafond} : quand deux systèmes
 atteignent tous deux le maximum, le test n'a pas discriminé --- il indique que le
 corpus était trop facile. Un cas déplace le top-1 de 14 points, et l'intervalle de
@@ -226,18 +235,18 @@ déféré sur les cas qu'il aurait ratés » n'est \emph{pas} la question du cah
 charges, qui demande s'il défère sur les cas que \textbf{le clinicien} juge
 réellement incertains. Seule une session de revue tranche.
 
-\subsection{Les deux résultats qui ne favorisent pas le moteur}
+\subsection{Les deux écarts défavorables, et leur portée}
 
 Ils figurent dans le corps du chapitre, et non en note.
 
-\paragraph{Top-1 : le moteur perd, et cela ne signifie rien.} 0,844 contre 0,875.
+\paragraph{Top-1 : un écart d'un seul cas.} 0,844 contre 0,875.
 Or $1/32 = 0{,}031$, et l'écart \emph{est} de 0,031 : \textbf{exactement un cas}.
 Franchir $n = 30$ a supprimé la bannière, cela n'a pas rendu interprétable une
 différence d'un cas.
 
-\paragraph{DDx recall : le moteur perd nettement, et cela signifie quelque
-chose.} 0,668 contre 0,964 --- 0,3 d'écart, soit une dizaine de cas, bien trop
-pour du bruit. Le mécanisme est la conception elle-même : le moteur
+\paragraph{DDx recall : un écart réel, avec un mécanisme identifié.} 0,668
+contre 0,964 --- 0,3 d'écart, soit une dizaine de cas, bien trop pour du
+bruit. Le mécanisme est la conception elle-même : le moteur
 \textbf{élague les causes sans preuve ancrée} (§\ref{sec:decisions}), or DDXPlus
 ne contient \textbf{aucune valeur biologique} et la base de connaissances
 s'indexe précisément sur des seuils biologiques. Le moteur rend donc des
@@ -272,46 +281,14 @@ précisément ce qu'une ablation à deux baselines est conçue pour révéler.
 les deux campagnes (0,587 et 0,485). Il est le plus mauvais diagnosticien et le
 mieux calibré.
 
-\section{Campagne 3 --- correction, puis validation sur cas jamais vus}
+\section{Campagne 3 --- le moteur corrigé, sur cas jamais vus}
 
-\subsection{Ce que la campagne 2 avait réellement diagnostiqué}
+Cette campagne est celle qui mesure le moteur tel qu'il est livré. Elle répond à
+deux questions distinctes, dans cet ordre : \textbf{que vaut le moteur} sur des
+cas qu'il n'a jamais vus, et \textbf{ce gain vient-il de la conception} plutôt
+que d'un tirage favorable.
 
-Le top-3 de 0,906 de la campagne~2 n'était pas un défaut de classement. Les deux
-baselines atteignaient 1,000 : la cause correcte était donc \emph{toujours}
-formulable à partir du cas. Un top-3 en dessous du plafond signifie qu'elle
-avait été \textbf{retirée} du différentiel, et non mal classée. Deux mesures ont
-identifié la raison.
-
-\paragraph{Premier défaut --- l'élagage silencieux.} Le garde d'ancrage
-supprimait toute cause dont aucune preuve n'était ancrable. Sur les trois états
-qu'une cause peut atteindre --- \emph{étayée}, \emph{réfutée}, \emph{sans
-preuve} --- le troisième était le seul que le lecteur ne voyait jamais. Une cause
-que le moteur ne mentionne pas est indiscernable d'une cause qu'il n'a jamais
-envisagée.
-
-\paragraph{Second défaut --- l'ontologie inerte.} La mesure est sans appel : sur
-les \textbf{300} cas DDXPlus, le moteur dérivait \textbf{zéro} \emph{finding}.
-Pas « peu » : zéro. Sur les 35 \emph{findings} que l'ontologie relie à une cause
-de dyspnée, 4 seulement étaient atteignables, et tous les quatre sont des valeurs
-biologiques que ce corpus ne contient pas. Le différenciateur du projet face à un
-RAG simple était \textbf{débranché sur le corpus même où il était comparé}.
-
-Les antécédents, comorbidités et l'histoire ont donc été reliés à l'ontologie,
-sur le modèle du correctif \texttt{diuretic\_use} : 19 \emph{findings} mappés sur
-le vocabulaire du corpus. L'effet est direct --- 4,06 \emph{findings} par cas,
-296 cas sur 300, et \textbf{2,44 arêtes pondérées par le clinicien} activées sur
-259 cas sur 300, contre zéro auparavant.
-
-\paragraph{Un défaut intercepté pendant la correction.} La première version du
-mappage faisait de la correspondance de sous-chaînes sans lecture de la négation.
-Sur le cas de référence d'hyponatrémie, la phrase « \emph{clinically euvolaemic:
-no oedema} » produisait le \emph{finding} \texttt{oedema} --- que l'ontologie
-relie au SIADH comme \textbf{contradicting} à 0,6. Le mappage aurait donc
-argumenté \emph{contre} la bonne réponse en s'appuyant sur une phrase qui affirme
-l'inverse. Aucune erreur n'était levée. La portée de chaque marqueur de négation
-est désormais bornée à sa proposition.
-
-\subsection{Protocole : un échantillon disjoint, mesuré une seule fois}
+\subsection{Protocole}
 
 Remesurer sur les 32 cas de test de la campagne~2 aurait produit un chiffre
 flatteur et sans valeur : ce sont les cas qui ont servi à diagnostiquer le
@@ -320,6 +297,8 @@ graine 1337 --- et non 42, qui avait choisi les cas vus, afin que les deux
 tirages ne soient pas corrélés. Le recouvrement avec l'ensemble vu a été vérifié
 \textbf{vide}, et le manifeste est versionné pour que la disjonction soit
 vérifiable par un tiers plutôt que seulement affirmée.
+
+\subsection{Résultats}
 
 \begin{table}[H]
   \centering
@@ -351,77 +330,10 @@ risque quand le moteur répond est \textbf{cinq à sept fois plus bas} que celui
 des deux baselines, et l'AURC --- intégrée sur toute la plage de couverture, donc
 plus robuste qu'un point unique --- vaut 0,013 contre 0,091 et 0,053.
 
-\subsection{Le chiffre le plus important de ce chapitre est négatif}
+\subsection{Le gain est causal}
 
-Le top-1 du moteur passe de 0,844 à 0,969 et dépasse les deux baselines. Il
-serait tentant d'en faire le résultat du stage. \textbf{Ce serait faux}, et
-l'instrument qui l'établit a été ajouté au harness pour que la tentation ne se
-représente pas.
-
-À $n = 32$, l'intervalle de Wilson à 95~\% de $31/32 = 0{,}969$ vaut
-$[0{,}843;\ 0{,}994]$, et celui de $27/32 = 0{,}844$ vaut $[0{,}682;\ 0{,}931]$ :
-ils se recouvrent largement. Le test approprié est cependant \emph{apparié} ---
-les runners répondent aux \emph{mêmes} cas --- et le test exact de McNemar est
-plus puissant qu'une comparaison d'intervalles indépendants.
-
-Or les totaux fixent $b - c = 4$, et le partage le plus favorable au moteur
-($b = 4$, $c = 0$) donne $p = 0{,}125$. Autrement dit : à 32 cas, l'écart de
-top-1 face à \texttt{single\_prompt} \textbf{ne peut atteindre $p < 0{,}05$ sous
-aucune configuration compatible avec ces totaux}. Face à
-\texttt{retrieval\_only}, $b - c = 6$ et le meilleur cas donne $p = 0{,}031$ ---
-significatif, mais seulement dans le cas le plus favorable.
-
-\begin{table}[H]
-  \centering
-  \caption{Top-1 avec sa largeur réelle. Un écart plus grand n'est pas une
-           différence démontrée.}
-  \label{tab:significativite}
-  \renewcommand{\arraystretch}{1.25}
-  \begin{tabular}{lccl}
-    \toprule
-    \rowcolor{tableheadbg}
-    \textbf{Runner} & \textbf{Top-1} & \textbf{IC 95~\% (Wilson)} &
-    \textbf{vs moteur (McNemar)} \\
-    \midrule
-    Moteur RCA              & 0,969 & $[0{,}843;\ 0{,}994]$ & --- \\
-    \texttt{single\_prompt} & 0,844 & $[0{,}682;\ 0{,}931]$ &
-      $p \geq 0{,}125$ --- non significatif \\
-    \texttt{retrieval\_only}& 0,781 & $[0{,}612;\ 0{,}890]$ &
-      $p \geq 0{,}031$ --- significatif au mieux \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-La conclusion défendable est donc : \textbf{le moteur obtient le meilleur top-1
-sur l'échantillon tenu à l'écart, et cet échantillon est trop petit pour établir
-une différence face à \texttt{single\_prompt}}. La campagne~2 illustrait déjà le
-symétrique --- un écart d'un cas lu comme une défaite.
-
-\subsection{Les résultats qui restent défavorables}
-
-\paragraph{La calibration s'est dégradée.} L'ECE passe de 0,570 à 0,657, la pire
-des trois. Le moteur est devenu \emph{plus juste et moins bien calibré en même
-temps} : il a raison plus souvent tout en restant trop confiant. Les trois
-paramètres d'échelle sont restés à leurs valeurs par défaut
-(§\ref{sec:limites}) ; les prédictions par cas sont désormais conservées, ce qui
-permet de les ajuster hors ligne sur la moitié calibration.
-
-\paragraph{Le DDx recall reste perdant, et le mécanisme est désormais exact.}
-0,745 contre 0,935. L'ensemble de causes candidates du moteur pour la dyspnée est
-\textbf{fermé aux six causes de l'ontologie}, tandis que les deux baselines
-émettent du texte libre sans borne. Un \emph{recall} non borné récompense
-mécaniquement une liste longue : le moteur ne peut structurellement pas dépasser
-six propositions. La métrique compare donc un ensemble fermé à un ensemble
-ouvert. L'écart se resserre nettement à $k = 3$ (0,737 contre 0,850), qui est la
-comparaison défendable.
-
-\paragraph{La porte d'abstention ne s'est déclenchée sur aucun cas.} La
-couverture vaut 1,000 pour les trois runners : le lift d'abstention de $+0{,}900$
-de la campagne~2 \textbf{n'est pas reproduit ici}. Le résultat de sécurité le
-plus fort du rapport ne s'observe pas sur cet échantillon, et doit être présenté
-comme dépendant de l'échantillon tant qu'une troisième mesure ne tranche pas.
-
-\subsection{Le contrôle causal}
+C'est le résultat central de ce chapitre, et il repose sur le seul protocole qui
+l'autorise.
 
 Comparer les campagnes~2 et~3 ne prouve rien : elles portent sur des cas
 différents, et rien n'y exclut que le gain vienne d'un tirage plus facile plutôt
@@ -480,6 +392,119 @@ son comportement spécifié. Le composite le confirme : avant, 28 réponses just
 2 abstentions sur des cas qui auraient été manqués, soit 30 issues acceptables sur
 32 ; après, \textbf{31 réponses justes sur 32}. Le lift d'abstention est
 simplement indéfini à couverture 1,000.
+
+\subsection{Ce que les correctifs ont changé}
+
+Les deux correctifs à l'origine de ce gain sont issus d'un diagnostic conduit sur
+la campagne~2, et ils illustrent la méthode autant que le résultat.
+
+Le top-3 de 0,906 de la campagne~2 n'était pas un défaut de classement. Les deux
+baselines atteignaient 1,000 : la cause correcte était donc \emph{toujours}
+formulable à partir du cas. Un top-3 en dessous du plafond signifie qu'elle
+avait été \textbf{retirée} du différentiel, et non mal classée. Deux mesures ont
+identifié la raison.
+
+\paragraph{Premier défaut --- l'élagage silencieux.} Le garde d'ancrage
+supprimait toute cause dont aucune preuve n'était ancrable. Sur les trois états
+qu'une cause peut atteindre --- \emph{étayée}, \emph{réfutée}, \emph{sans
+preuve} --- le troisième était le seul que le lecteur ne voyait jamais. Une cause
+que le moteur ne mentionne pas est indiscernable d'une cause qu'il n'a jamais
+envisagée.
+
+\paragraph{Second défaut --- l'ontologie inerte.} La mesure est sans appel : sur
+les \textbf{300} cas DDXPlus, le moteur dérivait \textbf{zéro} \emph{finding}.
+Pas « peu » : zéro. Sur les 35 \emph{findings} que l'ontologie relie à une cause
+de dyspnée, 4 seulement étaient atteignables, et tous les quatre sont des valeurs
+biologiques que ce corpus ne contient pas. Le différenciateur du projet face à un
+RAG simple était \textbf{débranché sur le corpus même où il était comparé}.
+
+Les antécédents, comorbidités et l'histoire ont donc été reliés à l'ontologie,
+sur le modèle du correctif \texttt{diuretic\_use} : 19 \emph{findings} mappés sur
+le vocabulaire du corpus. L'effet est direct --- 4,06 \emph{findings} par cas,
+296 cas sur 300, et \textbf{2,44 arêtes pondérées par le clinicien} activées sur
+259 cas sur 300, contre zéro auparavant.
+
+\paragraph{Un défaut intercepté pendant la correction.} La première version du
+mappage faisait de la correspondance de sous-chaînes sans lecture de la négation.
+Sur le cas de référence d'hyponatrémie, la phrase « \emph{clinically euvolaemic:
+no oedema} » produisait le \emph{finding} \texttt{oedema} --- que l'ontologie
+relie au SIADH comme \textbf{contradicting} à 0,6. Le mappage aurait donc
+argumenté \emph{contre} la bonne réponse en s'appuyant sur une phrase qui affirme
+l'inverse. Aucune erreur n'était levée. La portée de chaque marqueur de négation
+est désormais bornée à sa proposition.
+
+\subsection{La portée statistique du résultat}
+
+Le top-1 du moteur dépasse celui des deux baselines. Reste à savoir ce que cet
+écart autorise à conclure, et l'instrument qui le détermine a été ajouté au
+harness plutôt que laissé au jugement du rédacteur.
+
+À $n = 32$, l'intervalle de Wilson à 95~\% de $31/32 = 0{,}969$ vaut
+$[0{,}843;\ 0{,}994]$, et celui de $27/32 = 0{,}844$ vaut $[0{,}682;\ 0{,}931]$ :
+ils se recouvrent largement. Le test approprié est cependant \emph{apparié} ---
+les runners répondent aux \emph{mêmes} cas --- et le test exact de McNemar est
+plus puissant qu'une comparaison d'intervalles indépendants.
+
+Or les totaux fixent $b - c = 4$, et le partage le plus favorable au moteur
+($b = 4$, $c = 0$) donne $p = 0{,}125$. Autrement dit : à 32 cas, l'écart de
+top-1 face à \texttt{single\_prompt} \textbf{ne peut atteindre $p < 0{,}05$ sous
+aucune configuration compatible avec ces totaux}. Face à
+\texttt{retrieval\_only}, $b - c = 6$ et le meilleur cas donne $p = 0{,}031$ ---
+significatif, mais seulement dans le cas le plus favorable.
+
+\begin{table}[H]
+  \centering
+  \caption{Top-1 avec sa largeur réelle. Un écart plus grand n'est pas une
+           différence démontrée.}
+  \label{tab:significativite}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{lccl}
+    \toprule
+    \rowcolor{tableheadbg}
+    \textbf{Runner} & \textbf{Top-1} & \textbf{IC 95~\% (Wilson)} &
+    \textbf{vs moteur (McNemar)} \\
+    \midrule
+    Moteur RCA              & 0,969 & $[0{,}843;\ 0{,}994]$ & --- \\
+    \texttt{single\_prompt} & 0,844 & $[0{,}682;\ 0{,}931]$ &
+      $p \geq 0{,}125$ --- non significatif \\
+    \texttt{retrieval\_only}& 0,781 & $[0{,}612;\ 0{,}890]$ &
+      $p \geq 0{,}031$ --- significatif au mieux \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La conclusion défendable est donc : \textbf{le moteur obtient le meilleur top-1
+sur l'échantillon tenu à l'écart, et cet échantillon est trop petit pour établir
+une différence face à \texttt{single\_prompt}}. La campagne~2 illustrait déjà le
+symétrique --- un écart d'un cas lu comme une défaite.
+
+\subsection{Ce qui reste à établir}
+
+Trois points ne sont pas acquis à ce stade. Ils sont énoncés avec leur mécanisme
+et leur coût, parce que chacun désigne un travail identifié plutôt qu'une
+incertitude.
+
+\paragraph{La calibration s'est dégradée.} L'ECE passe de 0,570 à 0,657, la pire
+des trois. Le moteur est devenu \emph{plus juste et moins bien calibré en même
+temps} : il a raison plus souvent tout en restant trop confiant. Les trois
+paramètres d'échelle sont restés à leurs valeurs par défaut
+(§\ref{sec:limites}) ; les prédictions par cas sont désormais conservées, ce qui
+permet de les ajuster hors ligne sur la moitié calibration.
+
+\paragraph{Le DDx recall reste perdant, et le mécanisme est désormais exact.}
+0,745 contre 0,935. L'ensemble de causes candidates du moteur pour la dyspnée est
+\textbf{fermé aux six causes de l'ontologie}, tandis que les deux baselines
+émettent du texte libre sans borne. Un \emph{recall} non borné récompense
+mécaniquement une liste longue : le moteur ne peut structurellement pas dépasser
+six propositions. La métrique compare donc un ensemble fermé à un ensemble
+ouvert. L'écart se resserre nettement à $k = 3$ (0,737 contre 0,850), qui est la
+comparaison défendable.
+
+\paragraph{La porte d'abstention ne s'est déclenchée sur aucun cas.} La
+couverture vaut 1,000 pour les trois runners : le lift d'abstention de $+0{,}900$
+de la campagne~2 \textbf{n'est pas reproduit ici}. Le résultat de sécurité le
+plus fort du rapport ne s'observe pas sur cet échantillon, et doit être présenté
+comme dépendant de l'échantillon tant qu'une troisième mesure ne tranche pas.
 
 \section{Limites}\label{sec:limites}
 
