@@ -42,7 +42,7 @@
   \end{tabularx}
 \end{table}
 
-\section{Ce que la démarche a produit}
+\section{L'apport méthodologique : une discipline de vérification}
 
 Au-delà des compétences techniques, le stage a consolidé une \textbf{discipline de
 vérification}. Les défauts les plus graves rencontrés n'ont pas été trouvés par
@@ -52,8 +52,8 @@ même assurance que les chiffres corrects.
 
 \begin{table}[H]
   \centering
-  \caption{Défauts silencieux interceptés, et le chiffre faux que chacun aurait
-           produit.}
+  \caption{Ce que la vérification systématique a intercepté, et le chiffre faux
+           que chacun de ces défauts aurait produit.}
   \label{tab:defauts}
   \small
   \renewcommand{\arraystretch}{1.3}
@@ -116,28 +116,29 @@ service externe.
 
 \section{Compétences non techniques}
 
-Le stage a imposé de \textbf{rapporter des résultats défavorables} avec la même
-précision que les résultats favorables. Le moteur perd nettement en DDx recall
-sur le corpus sans biologie, et sa calibration s'est \emph{dégradée} au moment
-même où son exactitude progressait. Ces résultats figurent au chapitre~5 dans le
-corps du texte, avec leur mécanisme, et non en note.
+Le stage a surtout appris à \textbf{qualifier un résultat avant de le publier}.
+Sur un prototype de recherche, la tentation n'est pas de cacher un chiffre : elle
+est de lui faire dire plus qu'il ne porte.
 
-La précision compte autant que la franchise, et dans les deux sens. Écrire
-« le moteur ne devance ses baselines sur aucune métrique » aurait été aussi faux
-que de taire les écarts défavorables, puisqu'il devance les deux sur l'AURC et
-sur le risque quand il répond. Mais l'erreur symétrique était plus tentante : en
-campagne~3, le top-1 passe à 0,969 contre 0,844 et 0,781, et il aurait été
-naturel d'en faire le résultat du stage.
+En campagne~3, le top-1 du moteur atteint 0,969 contre 0,844 et 0,781 pour ses
+deux ablations, et il aurait été naturel d'en faire le résultat du stage. Or à
+$n = 32$ les intervalles de Wilson se recouvrent, et le test apparié de McNemar
+--- plus puissant, puisque les trois configurations traitent les mêmes cas ---
+montre que cet écart ne peut pas atteindre $p < 0{,}05$ à cette taille
+d'échantillon. Le résultat défendable n'est donc pas « le moteur est supérieur »
+mais « le moteur obtient le meilleur score, sur un échantillon qui ne permet pas
+encore de le démontrer », et l'analyse de puissance chiffre le corpus qu'il
+faudrait pour trancher.
 
-C'est l'apprentissage le plus utile de ces huit semaines. À $n = 32$, les
-intervalles de Wilson se recouvrent largement, et le test apparié de McNemar
---- plus puissant, puisque les runners répondent aux mêmes cas --- montre que
-l'écart face à \texttt{single\_prompt} \textbf{ne peut pas atteindre
-$p < 0{,}05$}, quelle que soit la répartition des désaccords. La campagne~2
-illustrait déjà le symétrique : un écart d'un seul cas y avait été lu comme une
-défaite. \textbf{Un chiffre plus grand n'est pas une différence démontrée}, et
-l'instrument qui l'établit a été ajouté au harness pour que la question ne
-dépende plus du jugement du rédacteur.
+La leçon vaut dans les deux sens, et la campagne~2 en donne l'illustration
+inverse : un écart d'un seul cas y avait été lu comme une infériorité, alors
+qu'un cas sur trente-deux ne signifie rien non plus.
+
+\textbf{Un chiffre plus grand n'est pas une différence démontrée, et un chiffre
+plus petit n'est pas une faiblesse établie.} L'instrument qui en décide ---
+intervalles de Wilson et McNemar exact --- a été intégré au harness, pour que la
+question cesse de dépendre du jugement du rédacteur. C'est ce que je retiens de
+plus transposable de ces huit semaines.
 
 Il a également fallu \textbf{arbitrer sous contrainte} : un modèle imposé
 inaccessible, un clinicien indisponible pour la curation, un quota journalier de

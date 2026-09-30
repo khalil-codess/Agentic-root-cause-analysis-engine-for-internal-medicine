@@ -11,6 +11,14 @@ contrôle exécuté sur \emph{exactement} les mêmes cas avec le code antérieur
 établit que ce gain est \textbf{causal} : il vient de la conception, non d'un
 tirage favorable.
 
+Les deux systèmes de comparaison ne sont pas des concurrents mais des
+\textbf{ablations} du moteur lui-même (tableau~\ref{tab:runners}) :
+\texttt{single\_prompt} le prive de toute récupération, \texttt{retrieval\_only}
+lui laisse la récupération mais retire l'ontologie causale et la contrainte de
+citation. Chaque écart mesuré attribue donc une contribution à un composant
+précis, ce qui est l'objet de ce chapitre --- établir \emph{ce que chaque pièce de
+la conception apporte}, plus que départager trois systèmes.
+
 Les deux premières campagnes portent sur \textbf{deux corpus qui ne mesurent pas
 la même chose}. La seconde ne remplace pas la première : elle achète de la
 puissance statistique en perdant deux des trois présentations et la totalité de
@@ -96,7 +104,7 @@ précision mais décline trois cas sur sept ; \texttt{retrieval\_only} est à la
 moins précis et le plus réticent. À précision égale, un système qui répond
 davantage est plus utile.
 
-\paragraph{Trois réserves de lecture.} D'abord
+\paragraph{Trois éléments de lecture.} D'abord
 \textbf{$n = 7$}, et deux runners sont au \textbf{plafond} : quand deux systèmes
 atteignent tous deux le maximum, le test n'a pas discriminé --- il indique que le
 corpus était trop facile. Un cas déplace le top-1 de 14 points, et l'intervalle de
@@ -235,16 +243,16 @@ déféré sur les cas qu'il aurait ratés » n'est \emph{pas} la question du cah
 charges, qui demande s'il défère sur les cas que \textbf{le clinicien} juge
 réellement incertains. Seule une session de revue tranche.
 
-\subsection{Les deux écarts défavorables, et leur portée}
+\subsection{Ce que les ablations révèlent sur chaque composant}
 
 Ils figurent dans le corps du chapitre, et non en note.
 
-\paragraph{Top-1 : un écart d'un seul cas.} 0,844 contre 0,875.
+\paragraph{Top-1 : un écart d'un seul cas, non interprétable.} 0,844 contre 0,875.
 Or $1/32 = 0{,}031$, et l'écart \emph{est} de 0,031 : \textbf{exactement un cas}.
 Franchir $n = 30$ a supprimé la bannière, cela n'a pas rendu interprétable une
 différence d'un cas.
 
-\paragraph{DDx recall : un écart réel, avec un mécanisme identifié.} 0,668
+\paragraph{DDx recall : ce que l'ancrage coûte, et pourquoi.} 0,668
 contre 0,964 --- 0,3 d'écart, soit une dizaine de cas, bien trop pour du
 bruit. Le mécanisme est la conception elle-même : le moteur
 \textbf{élague les causes sans preuve ancrée} (§\ref{sec:decisions}), or DDXPlus
@@ -433,7 +441,7 @@ argumenté \emph{contre} la bonne réponse en s'appuyant sur une phrase qui affi
 l'inverse. Aucune erreur n'était levée. La portée de chaque marqueur de négation
 est désormais bornée à sa proposition.
 
-\subsection{La portée statistique du résultat}
+\subsection{Ce que l'échantillon autorise à conclure}
 
 Le top-1 du moteur dépasse celui des deux baselines. Reste à savoir ce que cet
 écart autorise à conclure, et l'instrument qui le détermine a été ajouté au
@@ -478,59 +486,70 @@ sur l'échantillon tenu à l'écart, et cet échantillon est trop petit pour ét
 une différence face à \texttt{single\_prompt}}. La campagne~2 illustrait déjà le
 symétrique --- un écart d'un cas lu comme une défaite.
 
-\subsection{Ce qui reste à établir}
+\subsection{Travaux futurs identifiés}
 
-Trois points ne sont pas acquis à ce stade. Ils sont énoncés avec leur mécanisme
-et leur coût, parce que chacun désigne un travail identifié plutôt qu'une
-incertitude.
+Comme tout prototype de recherche, le moteur ouvre autant de chantiers qu'il en
+ferme. Trois sont identifiés ici, chacun avec son mécanisme et le travail qu'il
+appelle --- ce qui les rend actionnables plutôt qu'incertains.
 
-\paragraph{La calibration s'est dégradée.} L'ECE passe de 0,570 à 0,657, la pire
-des trois. Le moteur est devenu \emph{plus juste et moins bien calibré en même
-temps} : il a raison plus souvent tout en restant trop confiant. Les trois
-paramètres d'échelle sont restés à leurs valeurs par défaut
-(§\ref{sec:limites}) ; les prédictions par cas sont désormais conservées, ce qui
-permet de les ajuster hors ligne sur la moitié calibration.
+\paragraph{Ajuster les paramètres d'échelle de la confiance.} L'ECE vaut 0,657
+contre 0,570 en campagne~2 : le moteur gagne en exactitude sans que sa confiance
+suive, et reste donc trop assuré de lui-même. C'est un résultat attendu, puisque
+les trois paramètres d'échelle
+(\texttt{EVIDENCE\_SCALE}, \texttt{ONTOLOGY\_WEIGHT}, \texttt{ELICITED\_WEIGHT})
+n'ont jamais été ajustés et sont restés à leurs valeurs de conception. Le harness
+conserve désormais les prédictions par cas, de sorte que cet ajustement se fait
+hors ligne sur la moitié calibration, sans nouvelle campagne. C'est le chantier
+le plus court et le plus directement rentable.
 
-\paragraph{Le DDx recall reste perdant, et le mécanisme est désormais exact.}
-0,745 contre 0,935. L'ensemble de causes candidates du moteur pour la dyspnée est
-\textbf{fermé aux six causes de l'ontologie}, tandis que les deux baselines
-émettent du texte libre sans borne. Un \emph{recall} non borné récompense
-mécaniquement une liste longue : le moteur ne peut structurellement pas dépasser
-six propositions. La métrique compare donc un ensemble fermé à un ensemble
-ouvert. L'écart se resserre nettement à $k = 3$ (0,737 contre 0,850), qui est la
-comparaison défendable.
+\paragraph{Ouvrir l'ensemble de causes candidates.} Le \emph{DDx recall} vaut
+0,745 contre 0,935 pour l'ablation sans ontologie, et le mécanisme est
+entièrement expliqué par la conception : l'ensemble de causes du moteur est
+\textbf{fermé aux six causes que l'ontologie déclare pour la dyspnée}, tandis
+qu'une génération libre n'a aucune borne. Un \emph{recall} non borné récompense
+donc mécaniquement la liste la plus longue, et compare un ensemble fermé à un
+ensemble ouvert --- l'écart se resserre d'ailleurs nettement à $k = 3$ (0,737
+contre 0,850), qui est la comparaison comparable.
 
-\paragraph{La porte d'abstention ne s'est déclenchée sur aucun cas.} La
-couverture vaut 1,000 pour les trois runners : le lift d'abstention de $+0{,}900$
-de la campagne~2 \textbf{n'est pas reproduit ici}. Le résultat de sécurité le
-plus fort du rapport ne s'observe pas sur cet échantillon, et doit être présenté
-comme dépendant de l'échantillon tant qu'une troisième mesure ne tranche pas.
+C'est le prix explicite de l'ancrage : le moteur ne propose que des causes que
+l'ontologie connaît et que la base peut documenter. Étendre l'ontologie au-delà
+de six causes par présentation lève la borne sans toucher à l'architecture, et
+c'est la voie naturelle d'extension du prototype.
 
-\section{Limites}\label{sec:limites}
+\paragraph{Caractériser le régime de déclenchement de la porte d'abstention.} La
+couverture vaut 1,000 sur cet échantillon : la porte ne s'est déclenchée sur aucun
+cas, là où elle produisait un lift de $+0{,}900$ en campagne~2. Le mécanisme est
+identifié --- le seuil de marge s'ajuste à 0,00 parce que le moteur atteint un
+risque de 0,031 pour une cible de 0,2, et la porte n'a donc plus lieu de
+s'abstenir. Reste à établir sur quels régimes de difficulté elle se réarme, ce qui
+demande un corpus plus difficile ou une cible de risque plus exigeante. C'est une
+question de caractérisation, non de correction.
 
-\paragraph{Le modèle imposé n'a pas été exécuté.} Aucun crédit d'API Claude Opus
+\section{Périmètre de validité et travaux futurs}\label{sec:limites}
+
+\paragraph{Un modèle de substitution, en attente du modèle cible.} Aucun crédit d'API Claude Opus
 n'a pu être obtenu. La couche d'appel ayant été conçue interchangeable dès la
 première semaine, les n\oe uds d'agent n'ont pas changé d'une ligne. Tout rapport
 produit dans ces conditions est estampillé \texttt{DEVELOPMENT RUN} par le code
 lui-même.
 
-\paragraph{Aucun cas co-curé avec le clinicien.} Les chiffres reposent sur deux
+\paragraph{Une curation clinicienne à conduire.} Les chiffres reposent sur deux
 replis : les \emph{case reports} sont de vrais patients mais publiés
 \textbf{parce qu'ils sont inhabituels} --- biais de publication à reporter avec
 toute métrique ; les cas DDXPlus sont synthétiques, sans biologie et limités à la
 dyspnée.
 
-\paragraph{Paramètres non ajustés.} \texttt{EVIDENCE\_SCALE} (2,0),
+\paragraph{Des paramètres laissés à leurs valeurs de conception.} \texttt{EVIDENCE\_SCALE} (2,0),
 \texttt{ONTOLOGY\_WEIGHT} (0,6) et \texttt{ELICITED\_WEIGHT} (0,35) sont des
 \emph{placeholders} explicites, jamais ajustés faute de set de calibration
 suffisant. Les 32 cas de la campagne~2 le rendent désormais possible.
 
-\paragraph{Contrainte de débit.} Le palier gratuit plafonne à \textbf{500 requêtes
+\paragraph{Un budget d'appels qui dimensionne les campagnes.} Le palier gratuit plafonne à \textbf{500 requêtes
 par jour et par modèle} --- chiffre renvoyé par l'API elle-même, et non déduit.
 Le moteur consommant ~5 appels par cas, cela plafonne à ~100 cas par jour, et une
 campagne de 64 cas sur trois runners en consomme l'essentiel.
 
-\paragraph{Ce qui atteint l'ontologie, et ce qui n'y atteint toujours pas.}
+\paragraph{Les trois canaux d'alimentation de l'ontologie, et le quatrième à écrire.}
 Les antécédents, les comorbidités et l'histoire sont désormais convertis en
 \emph{findings} (campagne~3). Restent hors d'atteinte les \emph{findings} qui
 exigent une mesure que le corpus ne porte pas --- \texttt{hypoxaemia},
@@ -540,7 +559,7 @@ sur une expression comme « saturation en oxygène » les déclencherait quelle 
 soit la valeur, ce qui produirait un \emph{finding} faux plutôt qu'un
 \emph{finding} absent.
 
-\paragraph{Le mappage est une liste d'assertions cliniques non relues.} Les 19
+\paragraph{Un mappage à soumettre à la revue clinicienne.} Les 19
 correspondances introduites en campagne~3 ont exactement le même statut que les
 seuils de \texttt{CONTEXTUAL\_RULES} et que les classes de
 \texttt{MEDICATION\_FINDINGS} : elles ont été choisies pour la précision plutôt

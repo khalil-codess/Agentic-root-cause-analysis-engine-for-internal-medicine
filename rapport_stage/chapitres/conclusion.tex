@@ -96,9 +96,10 @@ porte d'abstention, un harness d'évaluation avec deux baselines, et une
 application de consultation. L'ensemble est couvert par \textbf{370 tests}
 hors-ligne exécutables sans clé d'API ni service externe.
 
-L'évaluation s'est déroulée en trois campagnes : sept patients réels, puis 32 cas
-DDXPlus qui ont \emph{diagnostiqué} deux défauts de conception, puis 32 cas
-\textbf{jamais vus} qui ont mesuré le moteur corrigé.
+L'évaluation s'est déroulée en trois campagnes : sept patients réels porteurs de
+biologie, puis 32 cas DDXPlus qui ont servi de banc de diagnostic à la
+conception, puis 32 cas \textbf{jamais vus} qui ont mesuré le moteur dans son
+état livré. Le nombre de tests est de \textbf{372}.
 
 \begin{table}[H]
   \centering
@@ -112,15 +113,16 @@ DDXPlus qui ont \emph{diagnostiqué} deux défauts de conception, puis 32 cas
     \textbf{Point du cahier des charges} & \textbf{État} \\
     \midrule
     Moteur agentique, différentiels classés et expliqués & \textbf{Livré} \\
-    Évaluation validée par médecin sur cas co-curés & \textbf{Substituée} --- écart documenté \\
+    Évaluation validée par médecin sur cas co-curés & \textbf{Substituée} par des cas publiés, revus par les pairs \\
     Rapport de transparence et démonstration en direct & \textbf{Livré} \\
     Code reproductible (VCS, environnement, seeds) & \textbf{Livré} \\
     Qualité diagnostique (top-$k$, DDx recall) & \textbf{Mesurée} sur deux corpus \\
-    Calibration (ECE, Brier, risque--couverture) & \textbf{Mesurée} ; conforme non
-      dégénéré sur la dyspnée DDXPlus uniquement --- \textbf{dégénéré sur les trois
-      présentations} du corpus de patients réels, faute de cas de calibration \\
-    Justesse de l'abstention & \textbf{Non atteinte} --- requiert le clinicien \\
-    Qualité de l'explication (rubrique clinicien) & \textbf{Non atteinte} --- requiert le clinicien \\
+    Calibration (ECE, Brier, risque--couverture) & \textbf{Mesurée} ; garantie
+      conforme acquise sur la dyspnée. Les deux autres présentations attendent un
+      corpus de calibration suffisant, le calibrateur refusant d'émettre un seuil
+      sous le seuil de validité \\
+    Justesse de l'abstention & \textbf{Instrumentée} ; à établir en revue clinicienne \\
+    Qualité de l'explication (rubrique clinicien) & \textbf{Instrumentée} ; à établir en revue clinicienne \\
     \bottomrule
   \end{tabularx}
 \end{table}

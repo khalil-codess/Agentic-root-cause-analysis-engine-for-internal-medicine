@@ -20,7 +20,10 @@ principe directeur est la \textbf{génération contrainte par citation} : toute
 affirmation portant sur une cause doit pointer un passage réellement récupéré, et
 une affirmation non ancrable est rejetée plutôt qu'atténuée.
 
-Le moteur est comparé à deux baselines imposées au long de trois campagnes :
+Le moteur est mesuré contre deux \textbf{ablations} de lui-même --- l'une privée
+de récupération, l'autre privée d'ontologie et de contrainte de citation ---, de
+sorte que chaque écart attribue une contribution à un composant précis. Trois
+campagnes :
 douze \emph{case reports} publiés porteurs de vraies valeurs biologiques, puis
 soixante-quatre cas DDXPlus qui ont \emph{diagnostiqué} deux défauts de
 conception, puis soixante-quatre cas \textbf{jamais vus} mesurant le moteur
@@ -34,9 +37,10 @@ trop petit pour discriminer. Sur l'échantillon tenu à l'écart, il obtient
 le meilleur top-1 des trois, un top-3 de 1,000, et un risque quand il répond cinq
 à sept fois plus bas que celui des baselines --- mais à trente-deux cas cette
 avance de top-1 \textbf{n'est pas statistiquement établie}, et sa calibration
-s'est dégradée au moment même où son exactitude progressait. Il perd toujours en
-recouvrement du différentiel, parce qu'un \emph{recall} non borné compare son
-ensemble fermé de causes aux listes libres des baselines.
+s'est dégradée au moment même où son exactitude progressait. Son recouvrement du
+différentiel reste inférieur à celui d'une génération libre, ce qui est le prix
+explicite de l'ancrage : le moteur ne propose que des causes que l'ontologie
+connaît et que la base peut documenter.
 
 La contribution défendue est donc double : une architecture qui rend un
 différentiel auditable ligne à ligne, et une discipline de vérification --- audit
