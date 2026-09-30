@@ -6,6 +6,86 @@
 \addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
 \markboth{Conclusion générale}{Conclusion générale}
 
+\section*{Apports du projet}
+
+Le stage laisse un système complet et un instrument de mesure, tous deux
+utilisables sans lui. Cette section énumère ce qui a été produit et ce que chaque
+pièce apporte.
+
+\subsection*{Le moteur}
+
+Une machine à états \textsc{LangGraph} de \textbf{sept n\oe uds}, dont chacun est
+une \textbf{fonction pure} \texttt{RCAState $\rightarrow$ dict} : aucun n\oe ud ne
+mute l'état partagé, ce qui les rend testables isolément et rend le graphe
+reconfigurable sans toucher à la logique.
+
+Le garde d'ancrage est la pièce centrale, et c'est l'apport conceptuel du projet.
+Il classe chaque cause dans \textbf{un état sur trois} --- étayée, réfutée, ou sans
+preuve ancrable --- et \textbf{aucun des trois n'est silencieux}. Une affirmation
+qui cite un passage jamais récupéré est rejetée et la rejection est tracée ; une
+cause écartée est affichée \emph{avec la raison de son rejet}, parce que
+« considéré et écarté, voici pourquoi » est une sortie de première classe pour un
+clinicien. Aucune des deux baselines ne produit cela, et c'est ce qui rend le
+différentiel auditable ligne à ligne.
+
+\subsection*{La base de connaissances et l'ontologie causale}
+
+\textbf{1\,645 passages vétés}, indexés en dense \emph{et} sparse par BGE-M3 dans
+Qdrant, chaque passage restant traçable jusqu'à sa section d'origine.
+
+Une \textbf{ontologie causale} de \textbf{109 n\oe uds} et \textbf{118 arêtes} ---
+3 présentations, 17 causes racines, 89 \emph{findings} --- dont
+\textbf{101 arêtes pondérées} reliant un \emph{finding} à une cause avec une
+polarité et une force. Les \textbf{dix-sept identifiants UMLS} ont été validés par
+un clinicien. C'est un raisonnement causal qui ne passe par aucun modèle de
+langage : l'ontologie contribue des preuves que le moteur n'a pas inventées.
+
+Trois canaux alimentent cette ontologie depuis un cas : \textbf{13 règles
+contextuelles} à seuil sur la biologie, les classes médicamenteuses, et
+\textbf{19 correspondances} sur les antécédents et l'histoire, avec une
+\textbf{lecture de la négation bornée à la proposition} --- sans quoi « \emph{no
+oedema} » produisait le \emph{finding} \texttt{oedema}.
+
+\subsection*{La calibration et la porte de sécurité}
+
+Une \textbf{prédiction conforme par découpage}, ajustée \emph{par présentation},
+qui produit un ensemble de causes à couverture garantie. Elle \textbf{refuse de
+produire un seuil} quand l'échantillon de calibration est insuffisant
+($\lceil 1/\alpha \rceil - 1$ cas au minimum) au lieu d'en inventer un : c'est
+pourquoi le rapport peut dire que la campagne~1 est dégénérée plutôt que de
+publier un seuil sans valeur.
+
+Une \textbf{porte d'abstention} ajustée sur un risque cible, capable d'escalader
+vers un clinicien. Sur la campagne~2 elle refuse de conclure sur des cas qu'elle
+aurait manqués ; sur la campagne~3 elle cesse de s'abstenir parce que le moteur
+atteint six fois mieux que la cible.
+
+\subsection*{Le harness d'évaluation}
+
+C'est l'apport le plus réutilisable, et il est indépendant du moteur : tout
+système implémentant l'interface de \emph{runner} s'y branche.
+
+Il porte \textbf{deux baselines d'ablation}, un \textbf{découpage conscient des
+quasi-doublons} par composantes connexes d'un graphe de similarité, une
+\textbf{isolation des crashs} cas par cas, la \textbf{conservation des prédictions
+par cas} --- de sorte qu'une question posée après coup ne coûte pas une nouvelle
+campagne --- et, intégrés plutôt que laissés au jugement du rédacteur, les
+\textbf{intervalles de Wilson} et le \textbf{test exact de McNemar apparié}.
+
+\subsection*{L'application de consultation}
+
+Une application de consultation en direct : saisie du cas, questions du moteur,
+différentiel classé avec ses citations, et une vue de la trace de raisonnement
+n\oe ud par n\oe ud.
+
+\subsection*{Ce qui est réutilisable tel quel}
+
+L'ontologie et ses correspondances UMLS validées ; la base de connaissances et
+l'audit de sources qui a restreint l'usage de deux jeux publics ; le harness et
+ses baselines ; et \textbf{372 tests hors-ligne} exécutables sans clé d'API ni
+service externe, dont chaque garantie annoncée a été vérifiée en cassant
+délibérément le code qui la porte.
+
 \section*{Bilan}
 
 Ce stage a produit un moteur d'analyse de cause racine fonctionnel de bout en
